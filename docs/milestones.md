@@ -12,8 +12,8 @@
 | M6 | Deploy to Fly.io (one machine, persistent disk, Litestream backups), playtest | Deployed: every merge to main ships (docs/deploy.md). Playtesting continues alongside M7. |
 | M7 | Accessible board and phone camera | Done |
 | M8 | HUD, Pack, Quest log, Settings | Done ("ask before moving" left out) |
-| M9 | Onboarding: practice game and first-game tips | Next |
-| M10 | Audio: lobby music, game sounds, win and loss stings, audio settings | Not started |
+| M9 | Onboarding: practice game and first-game tips | Skipped for now: the game should be playable without it. Revisit if playtests show people getting stuck. |
+| M10 | Audio: lobby music, game sounds, win and loss stings, audio settings | In progress |
 
 ## M7: Accessible board and phone camera
 
@@ -64,7 +64,10 @@ page), `Pack.tsx` + `packItems.ts`, `Quest.tsx` + `objectives.ts`, `Settings.tsx
 - **Settings:** gameplay (auto-luck, flee below, ask before moving), display (text size,
   high-contrast board, reduce motion), tips, keyboard shortcuts; reachable from the lobby too.
 
-## M9: Onboarding
+## M9: Onboarding (skipped for now)
+
+Skipped on 2026-11-29: the game should be intuitive enough to play without an onboarding step.
+The quick Help popup stays. The plan below is kept in case playtests show it's needed.
 
 docs/ui-system.md section 6.
 
