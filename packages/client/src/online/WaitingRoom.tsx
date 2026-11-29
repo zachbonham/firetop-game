@@ -6,7 +6,7 @@ import { seatColor } from "../describe.js";
 import { ApiError, api, type GameResponse } from "./api.js";
 import { HeroPicker } from "./heroes.js";
 import { InviteLinks } from "./Lobby.js";
-import { saveSeat, seatFor } from "./tokens.js";
+import { lastPlayer, rememberPlayer, saveSeat, seatFor } from "./tokens.js";
 
 /**
  * Before a game starts: invited players pick their name and hero here, and the
@@ -16,8 +16,9 @@ export function WaitingRoom({ game, token, onUpdate }: { game: GameResponse; tok
   const mine = game.seats.find((s) => s.playerId === game.playerId);
   const myIdx = game.seats.findIndex((s) => s.playerId === game.playerId);
   const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(mine?.name ?? "");
-  const [archetype, setArchetype] = useState<Archetype>(mine?.archetype ?? "warrior");
+  // An open seat starts as whoever last played on this device.
+  const [name, setName] = useState(() => mine?.name || lastPlayer()?.name || "");
+  const [archetype, setArchetype] = useState<Archetype>(() => mine?.archetype ?? lastPlayer()?.archetype ?? "warrior");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,6 +54,7 @@ export function WaitingRoom({ game, token, onUpdate }: { game: GameResponse; tok
     const r = await run(() => api.claim(game.gameId, token, name.trim(), archetype));
     if (r) {
       saveSeat(game.gameId, token, name.trim());
+      rememberPlayer(name, archetype);
       setEditing(false);
     }
   };
