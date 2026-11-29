@@ -4,6 +4,8 @@ import {
 } from "@firetop/engine";
 import { ARCHETYPE_ICON, IconSvg, type IconName } from "./art/icons.js";
 import { artUrl, type ArtKind } from "./art/slots.js";
+import { seatColor } from "./describe.js";
+import { SeatMark } from "./SeatMark.js";
 import { Modal } from "./Modal.js";
 
 type AnyEncounter = Encounter | PublicEncounter | PeekedEncounter;
@@ -200,12 +202,12 @@ export function CardPopup({ cards, onClose }: { cards: CardData[]; onClose: () =
  * One player's vital stats in a single line: Stamina as a bar, then Skill, Luck
  * and keys. Sits at the top of the phone sheet so your health is always in view.
  */
-export function Vitals({ player, color }: { player: PublicPlayer; color: string }) {
+export function Vitals({ player, seat }: { player: PublicPlayer; seat: number }) {
   const frac = player.maxStamina > 0 ? Math.max(0, Math.min(1, player.stamina / player.maxStamina)) : 0;
   const level = frac > 0.5 ? "ok" : frac > 0.25 ? "low" : "danger";
   return (
     <div className="vitals" aria-label={`${player.name}: Stamina ${player.stamina} of ${player.maxStamina}, Skill ${player.skill}, Luck ${player.luck}`}>
-      <Portrait archetype={player.archetype} color={color} size={28} />
+      <Portrait archetype={player.archetype} seat={seat} size={28} />
       <div className="vitals-stamina">
         <div className={`bar ${level}`}><span style={{ width: `${frac * 100}%` }} /></div>
         <small><b>{player.stamina}</b>/{player.maxStamina} Stamina</small>
@@ -217,11 +219,15 @@ export function Vitals({ player, color }: { player: PublicPlayer; color: string 
   );
 }
 
-export function Portrait({ archetype, color, size = 34 }: { archetype: Archetype; color: string; size?: number }) {
+/** A hero portrait. With a `seat`, it's framed in the seat's colour and badged with its shape. */
+export function Portrait({ archetype, color, seat, size = 34 }: { archetype: Archetype; color?: string; seat?: number; size?: number }) {
   const url = artUrl("portraits", archetype);
-  return (
-    <span className="portrait" style={{ width: size, height: size, borderColor: color }}>
+  const frame = seat !== undefined ? seatColor(seat) : color ?? "var(--line)";
+  const face = (
+    <span className="portrait" style={{ width: size, height: size, borderColor: frame }}>
       {url ? <img src={url} alt={archetype} /> : <IconSvg name={ARCHETYPE_ICON[archetype]} size={size * 0.62} title={archetype} />}
     </span>
   );
+  if (seat === undefined) return face;
+  return <span className="portrait-wrap">{face}<SeatMark seat={seat} size={Math.max(12, Math.round(size * 0.42))} /></span>;
 }
