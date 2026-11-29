@@ -9,4 +9,56 @@
 | M4 | Turn timer (deadline column, swept every minute) + public game log | Done (24h default; 1h/12h/24h/3d per game) |
 | M5 | Board art (SVG map, maze tiles, card popups), phone layout | Done (art slots for hand-made art: docs/art.md) |
 | M5b | Online client: lobby with invite links, play page over the server API | Done |
-| M6 | Deploy to Fly.io (one machine, persistent disk, Litestream backups), playtest | In progress: config, image and CI ready (docs/deploy.md); Fly setup and playtest next |
+| M6 | Deploy to Fly.io (one machine, persistent disk, Litestream backups), playtest | Deployed: every merge to main ships (docs/deploy.md). Playtesting continues alongside M7. |
+| M7 | Accessible board and phone camera | In progress (step 1 done) |
+| M8 | HUD, Pack, Quest log, Settings | Not started |
+| M9 | Onboarding: practice game and first-game tips | Not started |
+
+## M7: Accessible board and phone camera
+
+The groundwork from docs/ui-system.md: meet WCAG 2.1 AA on the screens that exist today, and
+make the phone board easy to look around.
+
+1. **Design tokens, type scale, contrast, target sizes, focus ring.** Done (PR #27).
+2. **Dialogs and announcements.** Cards and Help trap focus and give it back; Enter no longer
+   closes a card. One polite live region reads out results and other players' moves.
+3. **Keyboard and screen-reader board.** Legal targets are focusable buttons with names
+   (roving tabindex, arrow keys); a "Where to?" list in the action panel offers the same choices.
+4. **Player shapes and patterned states.** Colour-blind-safe seat colours (Okabe–Ito) plus a
+   token shape per seat; target, selected and flipping states differ by outline or glyph, not
+   just colour.
+5. **Phone camera.** Desktop and tablets keep the whole map on screen. On phones:
+   - The camera moves to your token at the start of your turn, after you move, and when a card
+     closes. No snap-back on a timer: it never pulls the view away while you are looking.
+   - Pinch to zoom and drag to look around. The furthest zoom-out shows the whole map; the
+     closest keeps squares at least 44px.
+   - Double-tap or ⤢ toggles between the whole-map overview and following you.
+   - A ◎ "centre on me" button appears once you've panned away; M centres and + / − / 0 zoom
+     from the keyboard.
+   - Other players' turns don't move the camera; their moves go to "Since your last turn".
+   - With reduced motion, the camera jumps instead of sliding.
+6. **Accessibility checks in CI.** axe-core on the lobby, the local board and a card, at phone
+   and desktop sizes.
+
+## M8: HUD, Pack, Quest log, Settings
+
+docs/ui-system.md sections 5.1 to 5.4.
+
+- **HUD:** whose turn and the deadline in the top bar; Stamina, Skill, Luck and the key ring
+  always visible; a one-line next objective.
+- **Pack:** your items as a grid with what each does and a Use button (replaces the "Items" line
+  in the player list).
+- **Quest log:** the goal checklist, what you know about each room, the chest guesses, and the
+  journal with filters (since my turn, mine, all).
+- **Settings:** gameplay (auto-luck, flee below, ask before moving), display (text size,
+  high-contrast board, reduce motion), tips, keyboard shortcuts; reachable from the lobby too.
+
+## M9: Onboarding
+
+docs/ui-system.md section 6.
+
+- A practice game against one bot on a fixed seed, with no turn timer.
+- Coach marks, one at a time, the first time each rule matters (rolling, rooms, getting hurt,
+  keys, the maze, traps). Also shown once per device in online games unless tips are off.
+- Help split into tabs (Goal, A turn, Fights, Maze, Heroes); "Replay the first-game guide" in
+  Settings.

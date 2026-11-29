@@ -144,8 +144,12 @@ three times a second (2.3.1).
 
 Rules:
 
-- The board keeps its aspect ratio and is the only thing that pans or zooms. Pinch and buttons
-  (+, −, "centre on me") both work; the view re-centres on your token at the start of your turn.
+- The board keeps its aspect ratio and is the only thing that pans or zooms. Desktop and tablets
+  show the whole map. On phones the board is a camera: it moves to your token at the start of
+  your turn, after you move and when a card closes, but never on a timer, so it doesn't pull the
+  view away while you're looking. Pinch and drag look around (zoomed out as far as the whole
+  map, in as far as 44px squares); double-tap or ⤢ toggles the overview; a ◎ button and M
+  centre on you; other players' turns don't move it. Details in docs/milestones.md (M7).
 - The action bar is always on screen during your turn: pinned to the top of the sheet on phones,
   first in the rail on desktop. It holds at most one primary button.
 - Respect `env(safe-area-inset-*)` on all four edges.
@@ -412,8 +416,11 @@ would mean rebuilding the board, the keyboard and the screen-reader support from
 
 ## 9. Suggested order of work
 
-1. Tokens and type scale (`tokens.css`), new border and board colours, 16px base, touch target
-   sizes, focus ring. Low risk, fixes problems 4, 5 and 7.
+Scheduled in docs/milestones.md as M7 (steps 1 to 4, the phone camera and CI checks), M8 (HUD,
+Pack, Quest log, Settings) and M9 (onboarding).
+
+1. Done. Tokens and type scale (`tokens.css`), new border and board colours, 16px base, touch
+   target sizes, focus ring. Fixes problems 4, 5 and 7.
 2. Dialog, tabs and switch from React Aria; the live region. Fixes 2 and 3.
 3. Keyboard board and the "Where to?" list. Fixes 1.
 4. Player shapes and patterned target states. Fixes 6.
