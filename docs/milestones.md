@@ -10,8 +10,8 @@
 | M5 | Board art (SVG map, maze tiles, card popups), phone layout | Done (art slots for hand-made art: docs/art.md) |
 | M5b | Online client: lobby with invite links, play page over the server API | Done |
 | M6 | Deploy to Fly.io (one machine, persistent disk, Litestream backups), playtest | Deployed: every merge to main ships (docs/deploy.md). Playtesting continues alongside M7. |
-| M7 | Accessible board and phone camera | In progress (steps 1 to 4 and 6 done; camera next) |
-| M8 | HUD, Pack, Quest log, Settings | Not started |
+| M7 | Accessible board and phone camera | Done |
+| M8 | HUD, Pack, Quest log, Settings | Next |
 | M9 | Onboarding: practice game and first-game tips | Not started |
 
 ## M7: Accessible board and phone camera
@@ -33,7 +33,7 @@ make the phone board easy to look around.
    (shield, circle, diamond, triangle) also shown in the top bar, setup and as a portrait badge.
    A selected square gets a ✓, a flipping tile a dashed outline, a tile picked to re-turn a dotted
    outline and ↻. Phones show only the guard under each room so labels don't overlap.
-5. **Phone camera.** Desktop and tablets keep the whole map on screen. On phones:
+5. **Phone camera.** Done (`camera.tsx`). Desktop and tablets keep the whole map on screen. On phones:
    - The camera moves to your token at the start of your turn, after you move, and when a card
      closes. No snap-back on a timer: it never pulls the view away while you are looking.
    - Pinch to zoom and drag to look around. The furthest zoom-out shows the whole map; the

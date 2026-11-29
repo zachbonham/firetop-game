@@ -17,6 +17,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Bigger text throughout, including room names on the board.",
       "Corridors, maze exits, buttons and boxes stand out more clearly against the background.",
       "Buttons and fields are bigger on touch screens, and a gold ring shows where you are when you use the keyboard.",
+      "On phones you can pinch to zoom and drag to look around the board. Double-tap an empty spot (or ⤢) for the whole map and again to come back; ◎ appears when you've scrolled away from your token. The view comes back to you when your turn starts, when you move and when a card closes, but never while you're looking around during other players' turns.",
       "Each seat has its own token shape (shield, circle, diamond, triangle) as well as a colour, and the colours are easier to tell apart for colour-blind players. The same shape marks the player in lists and the top bar.",
       "On phones, rooms show just their guard under the name; tap a room for its loot.",
       "You can play from the keyboard: Tab to the board, use the arrow keys to move between the squares you can reach, and press Enter. The panel also lists where you can go (\"Where to?\") and which maze tiles you can re-turn.",

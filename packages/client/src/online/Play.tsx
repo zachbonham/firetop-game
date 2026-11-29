@@ -8,7 +8,8 @@ import { CardPopup, Portrait, Vitals, cardsBetween, gameOverCard, roomCard, sinc
 import { MazeTurned, describeNode } from "../describe.js";
 import { SeatMark } from "../SeatMark.js";
 import { PORTRAIT } from "../layout.js";
-import { useBoardFocus, useIsPhone } from "../useBoardFocus.js";
+import { useIsPhone } from "../useBoardFocus.js";
+import { CameraControls, useCamera } from "../camera.js";
 import { ApiError, api, type GameResponse, type StartedGame } from "./api.js";
 import { WaitingRoom } from "./WaitingRoom.js";
 import { parsePlayUrl, saveSeat, seatFor, timeLeft } from "./tokens.js";
@@ -52,7 +53,6 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
   const [cards, setCards] = useState<CardData[]>([]);
   const [selectedTo, setSelectedTo] = useState<NodeId | null>(null);
   const [selectedTile, setSelectedTile] = useState<string | null>(null);
-  const [zoomed, setZoomed] = useState(true);
   // Phones get the portrait board with everything else in a sheet under it.
   const phone = useIsPhone();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -117,7 +117,15 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
     setSelectedTo(null);
     setSelectedTile(null);
   }, [game?.seq]);
-  useBoardFocus(boardRef, view?.me?.pos ?? null, [zoomed, phone, game?.seq]);
+  // Phones: the camera comes back to you when your turn starts, when you move and when a card
+  // closes; never during other players' turns.
+  const cam = useCamera({
+    wrapRef: boardRef,
+    enabled: phone,
+    me: view?.me?.pos ?? null,
+    followKey: `${myTurn ? view?.turn : "-"}|${view?.me?.pos ?? ""}|${cards.length > 0}`,
+    aspect: PORTRAIT.width / PORTRAIT.height,
+  });
 
   // When someone wins, every player gets the game-over card (once per visit), not only the
   // winner. A winner whose own move just popped up its Victory card doesn't get a second one.
@@ -223,10 +231,10 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
       {me.status === "removed" && game.status === "active" && <div className="error banner">You missed too many turns and left the game. You can still watch.</div>}
 
       <div className="main">
-        <div className="board-col">
-          <div className={`board-wrap${zoomed ? " zoomed" : ""}`} ref={boardRef}>
-            <button className="zoom-toggle" onClick={() => setZoomed(!zoomed)}>{zoomed ? "Whole board" : "Zoom in"}</button>
+        <div className="board-col" onKeyDown={cam.onKeyDown}>
+          <div className="board-wrap" ref={boardRef}>
             <Board
+              style={cam.boardStyle}
               view={view}
               moveTargets={moveTargets}
               selected={selectedTo}
@@ -237,6 +245,7 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
               {...(phone ? { layout: PORTRAIT } : {})}
             />
           </div>
+          {phone && <CameraControls cam={cam} />}
         </div>
 
         {phone ? (

@@ -3,7 +3,7 @@ import {
   type Encounter, type GameState, type NodeId, type PeekedEncounter, type PlayerView, type PublicEncounter, type TileType,
 } from "@firetop/engine";
 import { EDGES, LANDSCAPE, type BoardLayout } from "./layout.js";
-import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useContext, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { MazeTurned, describeNode, encounterLabel, seatColor, seatShape, targetLabel } from "./describe.js";
 import { Icon, type IconName } from "./art/icons.js";
 import { seatShapePath, seatTextDy } from "./SeatMark.js";
@@ -27,6 +27,8 @@ interface Props {
   onRoomClick?: (room: string) => void;
   /** Board geometry: LANDSCAPE (default) or PORTRAIT for phones. */
   layout?: BoardLayout;
+  /** Inline style for the svg (the phone camera sets its width). */
+  style?: CSSProperties;
 }
 
 type AnyEncounter = Encounter | PublicEncounter | PeekedEncounter;
@@ -283,7 +285,7 @@ export function Board(p: Props) {
   return (
     <MazeTurned.Provider value={L.mazeTurned}>
     <svg
-      ref={svgRef} tabIndex={-1} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="board" role="group"
+      ref={svgRef} tabIndex={-1} style={p.style} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="board" role="group"
       aria-label={focusables.length ? "Game board. Arrow keys move between the squares you can pick; Enter picks." : "Game board"}
       onKeyDown={onArrow}
     >
