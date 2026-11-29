@@ -115,6 +115,9 @@ test.describe("local test board", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
     await expectNoViolations(page);
     await page.getByRole("button", { name: "Continue" }).click();
+    // Focus goes back to the square that was tapped, which is no longer a target.
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expectNoViolations(page);
 
     // Sound is off by default: nothing has been synthesized, and the context was never made.
     const audio = () => page.evaluate(() => (window as unknown as { __firetopAudio: { played: string[]; graph: boolean } }).__firetopAudio);

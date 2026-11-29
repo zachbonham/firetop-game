@@ -84,6 +84,11 @@ export function Board(p: Props) {
     const els = [...(svgRef.current?.querySelectorAll<SVGElement>("[data-focus]") ?? [])];
     const stop = els.find((el) => el.getAttribute("data-focus") === active) ?? els[0];
     for (const el of els) el.setAttribute("tabindex", el === stop ? "0" : "-1");
+    // A square that stopped being a target (you moved, a card closed) keeps no tabindex: it's hidden
+    // from screen readers now, so it mustn't be focusable either.
+    for (const el of svgRef.current?.querySelectorAll<SVGElement>("[tabindex]:not([data-focus])") ?? []) {
+      if (el !== svgRef.current) el.removeAttribute("tabindex");
+    }
     // If the focused square stopped being a target (you just moved), keep focus on the board.
     const svg = svgRef.current, focused = document.activeElement;
     if (svg && focused && focused !== svg && svg.contains(focused) && !focused.hasAttribute("data-focus")) (stop ?? svg).focus();
