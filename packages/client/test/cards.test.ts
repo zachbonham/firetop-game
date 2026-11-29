@@ -1,6 +1,6 @@
 import { botAction, playerView } from "@firetop/engine";
 import { describe, expect, it } from "vitest";
-import { cardsBetween, roomCard, sinceMyLastTurn } from "../src/Cards.js";
+import { cardsBetween, gameOverCard, roomCard, sinceMyLastTurn } from "../src/Cards.js";
 import { act, startSession, type Session, type SessionSetup } from "../src/session.js";
 
 const setup: SessionSetup = {
@@ -87,6 +87,25 @@ describe("cards", () => {
     const s = startSession(setup);
     expect(cardsBetween(playerView(s.state, "a"), playerView(s.state, "a"))).toEqual([]);
     expect(cardsBetween(playerView(s.state, "a"), playerView(s.state, "b"))).toEqual([]);
+  });
+
+  it("shows every player the game-over card once someone wins, not only the winner", () => {
+    let s = startSession(setup);
+    expect(gameOverCard(playerView(s.state, "a"))).toBeNull();
+    for (let i = 0; i < 20_000 && s.state.phase !== "finished"; i++) {
+      const actor = s.state.players[s.state.currentIndex]!.id;
+      const r = act(s, actor, botAction(playerView(s.state, actor)));
+      if (!r.ok) throw new Error(r.error);
+      s = r.session;
+    }
+    const winnerId = s.state.winner!;
+    const loserId = winnerId === "a" ? "b" : "a";
+    const winnerName = s.state.players.find((p) => p.id === winnerId)!.name;
+    const won = gameOverCard(playerView(s.state, winnerId))!;
+    expect(won).toMatchObject({ tone: "victory", title: "Victory", subtitle: "You win!" });
+    const lost = gameOverCard(playerView(s.state, loserId))!;
+    expect(lost).toMatchObject({ tone: "victory", title: "Game over", subtitle: `${winnerName} wins` });
+    expect(lost.lines!.length).toBeGreaterThan(0);
   });
 
   it("describes a guard, what it guards and a scroll's secret", () => {

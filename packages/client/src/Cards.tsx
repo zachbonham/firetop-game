@@ -124,6 +124,26 @@ export function cardsBetween(before: PlayerView, after: PlayerView): CardData[] 
 }
 
 /**
+ * The game-over card every player sees once someone has won (not only the winner, whose
+ * own winning move also pops up a Victory card through cardsBetween). Null while the game is on.
+ */
+export function gameOverCard(view: PlayerView): CardData | null {
+  if (view.phase !== "finished" || !view.winner) return null;
+  const winner = view.players.find((p) => p.id === view.winner);
+  const name = winner?.name ?? "Someone";
+  const mine = view.winner === view.viewerId;
+  const how = view.log.filter((e) => e.type === "win").map((e) => e.text);
+  return {
+    tone: "victory",
+    title: mine ? "Victory" : "Game over",
+    subtitle: mine ? "You win!" : `${name} wins`,
+    icon: "crown",
+    stats: [["Turn", view.turn]],
+    lines: how.length ? how : [`${name} wins the game.`],
+  };
+}
+
+/**
  * What everyone else did since the viewer's last turn ended: the "while you
  * were away" feed. Relies on the turn number going up by one each time play
  * passes to the next seat, so the viewer's turns are `players.length` apart.
