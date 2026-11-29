@@ -116,3 +116,14 @@ export const gameQuery = {
     wait: { type: "integer", minimum: 0, maximum: 30000 },
   },
 } as const;
+
+export const reportBody = {
+  type: "object",
+  additionalProperties: false,
+  required: ["note", "seq"],
+  properties: {
+    note: { type: "string", minLength: 1, maxLength: 2000 },
+    seq: { type: "integer", minimum: 0, maximum: 1_000_000 },
+    client: { type: "string", maxLength: 200 },
+  },
+} as const;

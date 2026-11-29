@@ -120,6 +120,9 @@ export const api = {
   /** Take the next open seat through the invite link; answers with your new seat token. */
   join: (gameId: string, inviteToken: string, name: string, archetype: Archetype) =>
     call<JoinedGame>(`/api/games/${encodeURIComponent(gameId)}/join`, { method: "POST", body: JSON.stringify({ name, archetype }) }, inviteToken),
+  /** "Report a problem": a note saved with the game and how far it had got. */
+  report: (gameId: string, token: string, note: string, seq: number, client: string) =>
+    call<{ id: number }>(`/api/games/${encodeURIComponent(gameId)}/reports`, { method: "POST", body: JSON.stringify({ note, seq, client }) }, token),
   /** Who's in a game (public: no token). */
   publicLog: (gameId: string) => call<PublicLog>(`/api/games/${encodeURIComponent(gameId)}/log`),
   /** Change your name or hero before the game starts (or claim an invited seat from before the shared link). */

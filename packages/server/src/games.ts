@@ -5,7 +5,7 @@ import {
   type Action, type Archetype, type GameConfig, type GameState, type PlayerView,
 } from "@firetop/engine";
 import { checkConfig } from "./config-check.js";
-import type { ActionRow, Db, GameRow, SeatRow } from "./db.js";
+import type { ActionRow, Db, GameRow, ReportRow, SeatRow } from "./db.js";
 
 /** An error with the HTTP status the API should answer with. */
 export class ApiError extends Error {
@@ -119,13 +119,34 @@ export interface RetentionDays {
   waiting: number;
   /** Games stored under other rules, which the server refuses (410) anyway, counted from their last change. */
   otherRules: number;
+  /** Any game a player reported a problem in, counted from the newest report (overrides the others). */
+  reported: number;
 }
 
 /**
  * The retention policy. Active games are never deleted: the turn timer always ends a game
  * whose players stopped playing (3 missed turns removes a player; no humans left = abandoned).
  */
-export const RETENTION_DAYS: RetentionDays = { ended: 30, waiting: 14, otherRules: 30 };
+export const RETENTION_DAYS: RetentionDays = { ended: 30, waiting: 14, otherRules: 30, reported: 30 };
+
+/** Most reports one player can send about one game (abuse cap). */
+export const MAX_REPORTS_PER_SEAT = 20;
+
+/**
+ * A game as a local save file (packages/client/src/session.ts, format "firetop-local/1"), so
+ * `npm run replay` can step through it. Includes everything: seed, all actions. Admin only.
+ */
+export interface GameExport {
+  format: "firetop-local/1";
+  rulesVersion: number;
+  commit?: string;
+  savedAt: string;
+  gameId: string;
+  status: GameRow["status"];
+  setup: { seed: number; config: Partial<GameConfig>; startedAt: string; seats: { id: string; name: string; archetype: Archetype; bot: boolean }[] };
+  actions: { actor: string; action: Action }[];
+  reports: ReportRow[];
+}
 
 function newToken(): string {
   return randomBytes(32).toString("base64url");
@@ -269,6 +290,54 @@ export class GameStore {
       throw new ApiError(410, "this game started before this seat was claimed, so it went ahead without it", "seat_dropped");
     }
     return { game, seat };
+  }
+
+  /**
+   * A player's "Report a problem" note. Checks the seat token against the stored seats only,
+   * without replaying the game, so it works for games under other rules too (a 410 elsewhere).
+   */
+  report(gameId: string, token: string | undefined, input: { note: string; seq: number; client?: string }): { id: number } {
+    if (!token) throw new ApiError(401, "missing seat token", "unauthorized");
+    const row = this.db.getGame(gameId);
+    if (!row) throw new ApiError(404, "no such game", "not_found");
+    const hash = Buffer.from(hashToken(token), "hex");
+    const seat = this.db.getSeats(gameId).find((s) => s.tokenHash !== null && timingSafeEqual(Buffer.from(s.tokenHash, "hex"), hash));
+    if (!seat) throw new ApiError(401, "this token is not a seat in this game", "unauthorized");
+    if (this.db.countReports(gameId, seat.playerId) >= MAX_REPORTS_PER_SEAT) {
+      throw new ApiError(429, "you've already sent a lot of reports about this game", "too_many_reports");
+    }
+    const id = this.db.insertReport({
+      gameId, playerId: seat.playerId, seq: input.seq, note: input.note.trim(), client: (input.client ?? "").slice(0, 200), createdAt: this.now(),
+    });
+    return { id };
+  }
+
+  /** Admin: a game as a replayable save file, with its reports. Works under any rules version. */
+  exportGame(gameId: string, commit?: string): GameExport {
+    const row = this.db.getGame(gameId);
+    if (!row) throw new ApiError(404, "no such game", "not_found");
+    const seats = lineup(this.db.getSeats(gameId));
+    return {
+      format: "firetop-local/1",
+      rulesVersion: row.rulesVersion,
+      ...(commit ? { commit } : {}),
+      savedAt: this.now(),
+      gameId,
+      status: row.status,
+      setup: {
+        seed: row.seed,
+        config: row.config,
+        startedAt: row.createdAt,
+        seats: seats.map((s) => ({ id: s.playerId, name: s.name, archetype: s.archetype, bot: s.isBot })),
+      },
+      actions: this.db.getActions(gameId).map((a) => ({ actor: a.actor, action: a.action })),
+      reports: this.db.listReports(1000).filter((r) => r.gameId === gameId),
+    };
+  }
+
+  /** Admin: the newest reports. */
+  reports(limit = 100): ReportRow[] {
+    return this.db.listReports(limit);
   }
 
   /**
@@ -439,7 +508,12 @@ export class GameStore {
   purge(): number {
     const now = Date.parse(this.now());
     const before = (days: number) => new Date(now - days * 86_400_000).toISOString();
-    const cutoffs = { ended: before(this.retention.ended), waiting: before(this.retention.waiting), otherRules: before(this.retention.otherRules) };
+    const cutoffs = {
+      ended: before(this.retention.ended),
+      waiting: before(this.retention.waiting),
+      otherRules: before(this.retention.otherRules),
+      reported: before(this.retention.reported),
+    };
     let n = 0;
     for (;;) {
       const ids = this.db.purgeGames(cutoffs, RULES_VERSION);

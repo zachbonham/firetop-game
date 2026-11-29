@@ -12,6 +12,7 @@ coverage/
 
 # Local playtest autosaves (copy a game out of here to keep it)
 playtests/autosave/
+playtests/reported/
 
 # Server database (npm run server; FIRETOP_DB overrides the path)
 data/

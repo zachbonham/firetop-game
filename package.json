@@ -15,6 +15,7 @@
     "dev": "npm run dev -w @firetop/client",
     "server": "npm run dev -w @firetop/server",
     "replay": "npm run replay -w @firetop/client --",
+    "reported": "node scripts/reported.mjs",
     "test:a11y": "npm run test:a11y -w @firetop/e2e --"
   },
   "engines": {

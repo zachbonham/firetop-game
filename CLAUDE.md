@@ -47,6 +47,9 @@ Async multiplayer board game (Warlock of Firetop Mountain inspired). See README.
 - `npm run test:a11y`: axe-core accessibility checks (Playwright, Chromium, packages/e2e) at phone
   and desktop sizes. Builds the client and serves it from the game server on port 3210 with a
   throwaway database. First time: `npx playwright install chromium`. Not part of `npm test`.
+- `npm run reported [-- <gameId>]`: list players' "Report a problem" notes, or download a reported
+  game to `playtests/reported/<id>.json` for `npm run replay`. Needs `FIRETOP_ADMIN_TOKEN` (the
+  server's admin secret; see docs/deploy.md "Player reports and debugging").
 - `npm run dev`: local hot-seat test board (packages/client, Vite). It imports the engine
   source directly via an alias, so rule edits hot-reload; it only talks to the engine through
   `createGame` / `applyAction` / `playerView` / `botAction`, like the server does.

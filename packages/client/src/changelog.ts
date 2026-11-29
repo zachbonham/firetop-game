@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-29",
+    title: "Report a problem",
+    items: [
+      "Something looks wrong in a game? Press ⚑ at the top of the game page and say what happened. The report is saved with the game as it was, so it can be replayed move by move to find the cause.",
+    ],
+  },
+  {
+    date: "2026-11-29",
     title: "Safe exit from the lair",
     items: [
       "Leaving the lair now protects you until your next turn, so nobody can ambush you at the maze entrance and knock your keys out of you.",

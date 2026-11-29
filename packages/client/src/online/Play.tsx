@@ -14,6 +14,7 @@ import { Pack } from "../Pack.js";
 import { QuestPanel } from "../Quest.js";
 import { nextObjective } from "../objectives.js";
 import { SettingsButton } from "../Settings.js";
+import { ReportButton } from "./Report.js";
 import { Tabs } from "../Tabs.js";
 import { ApiError, api, type GameResponse, type StartedGame } from "./api.js";
 import { WaitingRoom } from "./WaitingRoom.js";
@@ -238,6 +239,7 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
         {offline && <span className="error">offline, retrying…</span>}
         {busy && <span className="hint">sending…</span>}
         <span className="hint">You are <b>{me.name}</b></span>
+        <ReportButton gameId={gameId} token={token} seq={game.seq} turn={view.turn} />
         <SettingsButton {...(gameplay ? { gameplay } : {})} />
         <HelpButton label="?" />
       </header>
