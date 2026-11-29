@@ -1,5 +1,7 @@
 import { HelpButton } from "../Help.js";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { play } from "../audio.js";
+import { SoundButton } from "../useSound.js";
 import type { Archetype } from "@firetop/engine";
 import { Portrait } from "../Cards.js";
 import { seatColor } from "../describe.js";
@@ -23,6 +25,12 @@ export function WaitingRoom({ game, token, onUpdate }: { game: GameResponse; tok
   const [error, setError] = useState<string | null>(null);
 
   const joined = game.seats.filter((s) => !s.open);
+  // A chime when a seat is taken (by you or anyone else), not for the seats already taken on load.
+  const seen = useRef(joined.length);
+  useEffect(() => {
+    if (joined.length > seen.current) play("uiSeat");
+    seen.current = joined.length;
+  }, [joined.length]);
   const open = game.seats.filter((s) => s.open);
   const hostSeat = game.seats.find((s) => !s.bot);
   const showForm = !!mine && (mine.open || editing);
@@ -61,7 +69,7 @@ export function WaitingRoom({ game, token, onUpdate }: { game: GameResponse; tok
 
   return (
     <div className="setup online">
-      <h1>Firetop Mountain <small>waiting for players</small> <HelpButton /></h1>
+      <h1>Firetop Mountain <small>waiting for players</small> <HelpButton /> <SoundButton /></h1>
 
       {showForm && (
         <section className="card">

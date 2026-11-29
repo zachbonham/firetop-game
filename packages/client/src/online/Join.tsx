@@ -7,6 +7,7 @@ import { ApiError, api, type PublicLog } from "./api.js";
 import { HeroPicker } from "./heroes.js";
 import { Message } from "./Play.js";
 import { parseJoinUrl, saveSeat, seatFor } from "./tokens.js";
+import { SoundButton, useMusic } from "../useSound.js";
 
 /**
  * The game's invite link, /join/<game>#<invite token>: one link for every open seat.
@@ -22,6 +23,7 @@ export function Join() {
   const [archetype, setArchetype] = useState<Archetype>("warrior");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useMusic("lobby");
 
   // This device already has a seat in the game (e.g. the creator opening their own invite): go there.
   useEffect(() => {
@@ -69,7 +71,7 @@ export function Join() {
 
   return (
     <div className="setup online">
-      <h1>Firetop Mountain <small>you're invited</small> <HelpButton /></h1>
+      <h1>Firetop Mountain <small>you're invited</small> <HelpButton /> <SoundButton /></h1>
       <section className="card">
         <h2>Join the game</h2>
         <form

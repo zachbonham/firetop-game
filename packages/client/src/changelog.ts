@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-29",
+    title: "Sound and music",
+    items: [
+      "The game can now make sound: dice, footsteps, fights, traps, treasure, potions, a chime when it's your turn, and a fanfare when you win. Quiet music plays in the lobby and during the game, a little tenser in the maze and the lair.",
+      "Sound is off until you turn it on: press 🔇 at the top of the game, or open Settings (⚙) for Sound, Music volume and Effects volume. Other players' moves stay quiet.",
+      "Nothing is told by sound alone: everything you hear is also shown on screen.",
+    ],
+  },
+  {
+    date: "2026-11-29",
     title: "Smaller headings on phones",
     items: [
       "On phones, titles and headings are a size smaller and \"What's new\" is more compact: the latest three changes show first, with a button for older ones. Text size in Settings still makes everything bigger.",

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_PREFS, applyPrefs, loadPrefs, prefersReducedMotion, resetPrefsCache, savePrefs,
-  shortcutsEnabled, whereToEnabled, type Prefs,
+  shortcutsEnabled, soundPrefs, whereToEnabled, type Prefs,
 } from "../src/prefs.js";
 
 const store = new Map<string, string>();
@@ -49,7 +49,10 @@ describe("prefs storage", () => {
   });
 
   it("round-trips a save", () => {
-    const p: Prefs = { textSize: 150, highContrast: true, reduceMotion: "on", shortcuts: false, whereTo: true };
+    const p: Prefs = {
+      textSize: 150, highContrast: true, reduceMotion: "on", shortcuts: false, whereTo: true,
+      sound: true, musicVolume: 0, effectsVolume: 100,
+    };
     savePrefs(p);
     expect(JSON.parse(store.get(KEY)!)).toEqual(p);
     resetPrefsCache();
@@ -111,9 +114,30 @@ describe("feature switches", () => {
   });
 });
 
+describe("sound prefs", () => {
+  it("are off by default, with music quieter than effects", () => {
+    expect(DEFAULT_PREFS.sound).toBe(false);
+    expect(DEFAULT_PREFS.musicVolume).toBe(40);
+    expect(DEFAULT_PREFS.effectsVolume).toBe(70);
+    expect(soundPrefs()).toEqual({ sound: false, musicVolume: 40, effectsVolume: 70 });
+  });
+  it("keep whole-number volumes from 0 to 100 and drop anything else", () => {
+    store.set(KEY, JSON.stringify({ sound: true, musicVolume: 0, effectsVolume: 100 }));
+    expect(loadPrefs()).toMatchObject({ sound: true, musicVolume: 0, effectsVolume: 100 });
+    for (const bad of [-1, 101, 12.5, "50", null, Number.NaN]) {
+      store.set(KEY, JSON.stringify({ sound: "on", musicVolume: bad, effectsVolume: bad }));
+      expect(loadPrefs()).toMatchObject({ sound: false, musicVolume: 40, effectsVolume: 70 });
+    }
+  });
+  it("soundPrefs follows a save", () => {
+    savePrefs({ ...DEFAULT_PREFS, sound: true, musicVolume: 10, effectsVolume: 55 });
+    expect(soundPrefs()).toEqual({ sound: true, musicVolume: 10, effectsVolume: 55 });
+  });
+});
+
 describe("applyPrefs", () => {
   it("sets the root font size and the classes", () => {
-    applyPrefs({ textSize: 125, highContrast: true, reduceMotion: "on", shortcuts: true, whereTo: false });
+    applyPrefs({ ...DEFAULT_PREFS, textSize: 125, highContrast: true, reduceMotion: "on" });
     expect(style.fontSize).toBe("125%");
     expect([...classList.set].sort()).toEqual(["hc-board", "reduce-motion"]);
     applyPrefs({ ...DEFAULT_PREFS, reduceMotion: "off" });

@@ -114,6 +114,38 @@ test.describe("local test board", () => {
     await page.locator(`[data-node="${to}"]`).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expectNoViolations(page);
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    // Sound is off by default: nothing has been synthesized, and the context was never made.
+    const audio = () => page.evaluate(() => (window as unknown as { __firetopAudio: { played: string[]; graph: boolean } }).__firetopAudio);
+    expect(await audio()).toMatchObject({ played: [], graph: false });
+
+    // The Settings Sound controls: a switch, two labelled sliders (disabled while off), a test button.
+    await page.getByRole("button", { name: "Settings" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Sound" })).toBeVisible();
+    const music = dialog.getByRole("slider", { name: "Music volume" });
+    const effects = dialog.getByRole("slider", { name: "Effects volume" });
+    await expect(music).toBeDisabled();
+    await expect(effects).toBeDisabled();
+    await expectNoViolations(page);
+    await dialog.getByRole("switch", { name: "Sound" }).click();
+    await expect(dialog.getByRole("switch", { name: "Sound" })).toHaveAttribute("aria-checked", "true");
+    await expect(music).toBeEnabled();
+    await music.fill("20");
+    await expect(music).toHaveAttribute("aria-valuetext", "20%");
+    await expectNoViolations(page);
+    await dialog.getByRole("button", { name: "Play a test sound" }).click();
+    expect(await audio()).toMatchObject({ graph: true });
+    expect((await audio()).played).toContain("yourTurn");
+    await dialog.getByRole("button", { name: "Done" }).click();
+
+    // The top-bar button mutes and unmutes.
+    const on = page.getByRole("button", { name: "Sound on" });
+    await expect(on).toHaveAttribute("aria-pressed", "true");
+    await on.click();
+    const off = page.getByRole("button", { name: "Sound off" });
+    await expect(off).toHaveAttribute("aria-pressed", "false");
   });
 
   test("help dialog", async ({ page }) => {

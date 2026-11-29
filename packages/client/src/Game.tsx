@@ -14,6 +14,9 @@ import { Pack } from "./Pack.js";
 import { QuestPanel } from "./Quest.js";
 import { nextObjective } from "./objectives.js";
 import { SettingsButton } from "./Settings.js";
+import { play } from "./audio.js";
+import { cardCue, gameTrack, mergeCues, soundCues } from "./soundCues.js";
+import { SoundButton, useMusic } from "./useSound.js";
 import { CardPopup, Portrait, Vitals, cardsBetween, roomCard, type CardData } from "./Cards.js";
 import { MazeTurned, describeNode, encounterLabel, seatColor } from "./describe.js";
 import { SeatMark } from "./SeatMark.js";
@@ -115,6 +118,18 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
     return () => clearTimeout(t);
   });
 
+  // Sound (docs/audio.md). Hot-seat: each human seat hears its own cues from the same change,
+  // merged, so a turn handed from one human to the next still sounds; bots alone make none.
+  useMusic(gameTrack(view));
+  const prevState = useRef<GameState | null>(null);
+  useEffect(() => {
+    const prev = prevState.current;
+    prevState.current = state;
+    if (!prev || prev === state) return;
+    const cues = mergeCues(humans.map((h) => soundCues(playerView(prev, h.id), playerView(state, h.id))));
+    if (cues.length) play(cues);
+  }, [state]);
+
   const moveTargets = new Set(actorView?.me?.moveOptions.map((o) => o.to) ?? []);
 
   // Phones: the camera follows whoever is playing (hot-seat), when a turn starts, a token moves
@@ -138,9 +153,12 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
     if (!real) return;
     if (god) return setCards([roomCard(room, real.encounter, { cleared: real.cleared, secret: !real.revealed })]);
     const pub = view.rooms[room];
-    if (pub?.revealed && pub.encounter) return setCards([roomCard(room, pub.encounter, { cleared: pub.cleared })]);
-    const peek = view.me?.peeks[room];
-    if (peek) setCards([roomCard(room, peek, { secret: true })]);
+    const card = pub?.revealed && pub.encounter
+      ? roomCard(room, pub.encounter, { cleared: pub.cleared })
+      : view.me?.peeks[room] ? roomCard(room, view.me.peeks[room], { secret: true }) : null;
+    if (!card) return;
+    play(cardCue(card.tone));
+    setCards([card]);
   };
   const onTileClick = (row: number, col: number) => {
     if (actorView && state.phase === "roll") setSelectedTile(`${row}:${col}`);
@@ -160,6 +178,7 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
           {state.pendingRoll !== null ? ` · rolled ${state.pendingRoll}` : ""}
         </span>
         <span className="spacer" />
+        <SoundButton />
         <SettingsButton />
         <HelpButton label="?" />
         <button className="tools-toggle" onClick={() => setToolsOpen(!toolsOpen)} aria-expanded={toolsOpen}>☰ Tools</button>

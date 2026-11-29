@@ -6,6 +6,8 @@ import { seatColor } from "../describe.js";
 import { ApiError, api, type CreatedGame, type NewGameRequest } from "./api.js";
 import { ABILITY, ARCHS, heroStats } from "./heroes.js";
 import { lastPlayer, mySeats, rememberPlayer, saveSeat } from "./tokens.js";
+import { play } from "../audio.js";
+import { SoundButton, useMusic } from "../useSound.js";
 
 const TURN_LENGTHS: { seconds: number; label: string }[] = [
   { seconds: 3600, label: "1 hour" },
@@ -28,6 +30,7 @@ export function Lobby() {
     ];
   });
   const [turnSeconds, setTurnSeconds] = useState(86_400);
+  useMusic("lobby");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedGame | null>(null);
@@ -51,6 +54,7 @@ export function Lobby() {
       const you = seats[0];
       if (you?.kind === "you") rememberPlayer(you.name, you.archetype);
       setCreated(res);
+      play("uiCreate");
     } catch (e) {
       setError(e instanceof ApiError ? e.message : String(e));
     } finally {
@@ -62,7 +66,7 @@ export function Lobby() {
 
   return (
     <div className="setup online">
-      <h1>Firetop Mountain <small>online</small> <HelpButton /></h1>
+      <h1>Firetop Mountain <small>online</small> <HelpButton /> <SoundButton /></h1>
       <section className="card">
         <h2>New game</h2>
         <table className="seats">

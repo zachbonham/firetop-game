@@ -11,6 +11,12 @@ export interface Prefs {
   shortcuts: boolean;
   /** Show the "Where to?" list of reachable squares under the actions. */
   whereTo: boolean;
+  /** Sound effects and music (docs/audio.md). Off until the player turns it on. */
+  sound: boolean;
+  /** Music volume, 0-100. */
+  musicVolume: number;
+  /** Effects volume, 0-100. */
+  effectsVolume: number;
 }
 
 export const DEFAULT_PREFS: Prefs = Object.freeze({
@@ -19,7 +25,14 @@ export const DEFAULT_PREFS: Prefs = Object.freeze({
   reduceMotion: "system",
   shortcuts: true,
   whereTo: false,
+  sound: false,
+  musicVolume: 40,
+  effectsVolume: 70,
 }) as Prefs;
+
+function isVolume(v: unknown): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 100;
+}
 
 const KEY = "firetop.prefs";
 /** Fired on window after a save, so every mounted usePrefs() re-reads. */
@@ -38,6 +51,9 @@ export function validatePrefs(raw: unknown): Prefs {
   if (typeof r.highContrast === "boolean") p.highContrast = r.highContrast;
   if (typeof r.shortcuts === "boolean") p.shortcuts = r.shortcuts;
   if (typeof r.whereTo === "boolean") p.whereTo = r.whereTo;
+  if (typeof r.sound === "boolean") p.sound = r.sound;
+  if (isVolume(r.musicVolume)) p.musicVolume = r.musicVolume;
+  if (isVolume(r.effectsVolume)) p.effectsVolume = r.effectsVolume;
   return p;
 }
 
@@ -99,6 +115,12 @@ export function prefersReducedMotion(): boolean {
 
 export function shortcutsEnabled(): boolean {
   return current().shortcuts;
+}
+
+/** The audio prefs, for audio.ts (which keeps no React state). */
+export function soundPrefs(): Pick<Prefs, "sound" | "musicVolume" | "effectsVolume"> {
+  const { sound, musicVolume, effectsVolume } = current();
+  return { sound, musicVolume, effectsVolume };
 }
 
 export function whereToEnabled(): boolean {

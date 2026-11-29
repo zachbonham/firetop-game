@@ -13,7 +13,7 @@
 | M7 | Accessible board and phone camera | Done |
 | M8 | HUD, Pack, Quest log, Settings | Done ("ask before moving" left out) |
 | M9 | Onboarding: practice game and first-game tips | Skipped for now: the game should be playable without it. Revisit if playtests show people getting stuck. |
-| M10 | Audio: lobby music, game sounds, win and loss stings, audio settings | In progress |
+| M10 | Audio: lobby music, game sounds, win and loss stings, audio settings | Done (all sound synthesized in code: docs/audio.md) |
 
 ## M7: Accessible board and phone camera
 
@@ -82,16 +82,21 @@ docs/ui-system.md section 6.
 Sound that adds atmosphere and feedback without ever being needed to play: everything a sound
 tells you is also on screen (WCAG 1.3.3, Game Accessibility Guidelines).
 
-1. **Audio engine.** One small module (`audio.ts`) over the Web Audio API, or Howler.js if
-   mobile quirks make that worthwhile: separate music and effects buses with their own volumes,
-   a master mute, and short crossfades. Nothing plays until the player has interacted with the
-   page (browser autoplay rules); the first tap or key press unlocks it. Pause music while the
-   tab is hidden. Sounds are preloaded per screen and kept small (OGG/MP3, effects under ~50 KB,
-   music loops under ~1 MB, streamed).
-2. **Lobby audio.** A quiet ambient loop for the lobby, join and waiting-room pages (dungeon
-   ambience: low drone, distant drips, torch crackle). Soft UI sounds for create/join and a
-   chime when a seat is taken or the game starts.
-3. **Gameplay audio.**
+Status: done (PR "M10: Audio"). Every sound is synthesized in code with the Web Audio API, so
+there are no audio files at all; docs/audio.md lists each sound and how it's made. Left out: a
+torch crackle in the lobby loop, and a separate "waking" cue (falling and reaching the camp have
+their own).
+
+1. **Audio engine.** Done: `packages/client/src/audio.ts` over the Web Audio API (no Howler,
+   no files): music and effects buses into a master gain and a gentle compressor, ~1 s music
+   crossfades. One AudioContext, made on the first tap or key press once sound is on. Music
+   fades out while the tab is hidden (effects such as "your turn" still play). Every call is a
+   no-op without Web Audio. What to play is decided in the pure `soundCues.ts`.
+2. **Lobby audio.** Done: a low drone with slow filter movement and occasional echoing drips
+   on the lobby, join and waiting-room pages; soft sounds when you create a game, when a seat
+   is taken and when the game starts.
+3. **Gameplay audio.** Done, as listed below (falling and reaching the camp stand in for
+   "waking").
    - A calmer in-game ambient loop, a little tenser in the maze and the lair.
    - Effects: dice roll, footsteps per square moved, entering a room, monster growl and fight
      hits (win/lose a round), trap spring and disarm, picking up an item or key, drinking a
@@ -101,17 +106,20 @@ tells you is also on screen (WCAG 1.3.3, Game Accessibility Guidelines).
      background, if the tab is open).
    - Other players' moves are quiet or silent so a long catch-up doesn't turn into noise.
    - Card popups get a short sound matched to the card (monster, treasure, trap, wizard, duel).
-4. **Win audio.** A victory fanfare and a short music sting when you open the chest, and a
-   quieter "game over" cue for everyone else.
-5. **Lose audio.** A low sting for being defeated (falling), and a sombre cue when the game ends
-   with someone else winning, when you leave the game after missed turns, or when it's abandoned.
-6. **Settings.** In the existing Settings dialog (prefs.ts, saved per device): Sound on/off
-   (default off until the player turns it on, or on after the first interaction: decide when
-   building), Music volume, Effects volume, and a "Mute" button reachable from the top bar.
-   Respect the device's silent/mute state where the browser exposes it.
-7. **Assets and licensing.** Original or CC0/royalty-free sounds only, with each file's source
-   and licence listed in docs/audio.md (like docs/art.md for art). No sounds or music from
-   existing games.
-8. **Tests.** Unit tests for the event-to-sound mapping (from the same log events and view
-   changes that drive cards and announcements) and for the prefs; an e2e check that nothing
-   plays with sound off and that the Settings controls are accessible.
+     Built: the popups after your own move are already covered by the event cues (no double
+     sounds); a card you open by tapping a room plays a growl (monster) or a soft card sound.
+4. **Win audio.** Done: a short major arpeggio and chord when you win; a quieter falling
+   "game over" bell for everyone else.
+5. **Lose audio.** Done: a falling tone when you fall, and a low minor chord when you leave the
+   game after missed turns, when the game ends with nobody winning, or when it's abandoned.
+   (Someone else winning gets the "game over" bell.)
+6. **Settings.** Done: a Sound section in Settings (Sound on/off, default **off** until the
+   player turns it on; Music and Effects volume sliders, disabled while sound is off; "Play a
+   test sound"), and a 🔊/🔇 button in the top bar of the play page and the local board (also
+   on the lobby pages). The device's silent switch: iOS already silences Web Audio with it.
+7. **Assets and licensing.** Done: no assets. All sound is generated in code, original sound
+   design (docs/audio.md).
+8. **Tests.** Done: `test/soundCues.test.ts` (own moves, one soft cue per catch-up, nothing on
+   load, your-turn chime, win/game-over/loss), `test/audio.test.ts` (no-op without Web Audio;
+   builds the graph and every cue with a fake one), prefs tests, and the local-board e2e checks
+   that nothing played with sound off and that the Sound controls pass axe.
