@@ -4,7 +4,43 @@
  * Invite links carry the token in the URL fragment (#...), which browsers
  * never send to the server.
  */
+import type { Archetype } from "@firetop/engine";
+
 const KEY = "firetop.online.seats";
+/** The name and hero this device last played as, to fill in the next game. */
+const ME_KEY = "firetop.online.me";
+
+export interface LastPlayer {
+  name: string;
+  archetype?: Archetype;
+}
+
+const ARCHETYPES: readonly string[] = ["warrior", "survivor", "lucky"];
+
+/**
+ * The name (and hero) this device last played as. Falls back to the newest
+ * saved seat's name for games played before this was remembered.
+ */
+export function lastPlayer(): LastPlayer | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ME_KEY) ?? "null") as Partial<LastPlayer> | null;
+    if (raw && typeof raw.name === "string" && raw.name.trim()) {
+      const name = raw.name.trim().slice(0, 24);
+      return raw.archetype && ARCHETYPES.includes(raw.archetype) ? { name, archetype: raw.archetype } : { name };
+    }
+  } catch {
+    // Corrupt: fall through to the saved seats.
+  }
+  const named = mySeats().find((s) => s.name?.trim());
+  return named ? { name: named.name!.trim().slice(0, 24) } : null;
+}
+
+/** Remember the name (and hero) used for a game on this device. Blank names aren't kept. */
+export function rememberPlayer(name: string, archetype?: Archetype): void {
+  const n = name.trim();
+  if (!n) return;
+  localStorage.setItem(ME_KEY, JSON.stringify(archetype ? { name: n, archetype } : { name: n }));
+}
 
 export interface StoredSeat {
   gameId: string;

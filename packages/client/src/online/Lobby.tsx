@@ -5,7 +5,7 @@ import { Portrait } from "../Cards.js";
 import { seatColor } from "../describe.js";
 import { ApiError, api, type CreatedGame, type NewGameRequest } from "./api.js";
 import { ABILITY, ARCHS, heroStats } from "./heroes.js";
-import { mySeats, saveSeat } from "./tokens.js";
+import { lastPlayer, mySeats, rememberPlayer, saveSeat } from "./tokens.js";
 
 const TURN_LENGTHS: { seconds: number; label: string }[] = [
   { seconds: 3600, label: "1 hour" },
@@ -19,10 +19,14 @@ interface SeatForm { kind: "you" | "invite" | "bot"; name: string; archetype: Ar
 
 /** Online games: start one (and hand out invite links), or go back to one of yours. */
 export function Lobby() {
-  const [seats, setSeats] = useState<SeatForm[]>([
-    { kind: "you", name: "", archetype: "warrior" },
-    { kind: "invite", name: "", archetype: "lucky" },
-  ]);
+  // Your seat starts as whoever last played on this device.
+  const [seats, setSeats] = useState<SeatForm[]>(() => {
+    const me = lastPlayer();
+    return [
+      { kind: "you", name: me?.name ?? "", archetype: me?.archetype ?? "warrior" },
+      { kind: "invite", name: "", archetype: "lucky" },
+    ];
+  });
   const [turnSeconds, setTurnSeconds] = useState(86_400);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +48,8 @@ export function Lobby() {
       // This browser is the creator's seat; keep its token (and the invite link) so it can come back.
       const mine = res.seatLinks[0];
       if (mine) saveSeat(res.gameId, mine.url.split("#")[1]!, mine.name, res.invite?.url);
+      const you = seats[0];
+      if (you?.kind === "you") rememberPlayer(you.name, you.archetype);
       setCreated(res);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : String(e));
