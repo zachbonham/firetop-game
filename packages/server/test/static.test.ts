@@ -40,6 +40,19 @@ describe("serving the client", () => {
     }
   });
 
+  it("serves the favicons from the client root with image content types", async () => {
+    const s = withClient();
+    const client = join(dirs[dirs.length - 1]!, "client");
+    writeFileSync(join(client, "favicon.svg"), "<svg xmlns='http://www.w3.org/2000/svg'/>");
+    writeFileSync(join(client, "apple-touch-icon.png"), "png");
+    const svg = await s.app.inject({ url: "/favicon.svg" });
+    expect(svg.statusCode).toBe(200);
+    expect(svg.headers["content-type"]).toContain("image/svg+xml");
+    expect(svg.body).toContain("<svg");
+    const png = await s.app.inject({ url: "/apple-touch-icon.png" });
+    expect(png.headers["content-type"]).toContain("image/png");
+  });
+
   it("never serves files outside the client folder", async () => {
     const s = withClient();
     for (const url of ["/../secret.db", "/%2e%2e/secret.db", "/assets/..%2f..%2fsecret.db"]) {
