@@ -44,7 +44,7 @@ const TWO_HUMANS: SeatSpec[] = [
 ];
 
 async function createGame(s: Server, seats: SeatSpec[], seed = 7): Promise<{ gameId: string; tokens: Record<string, string>; body: string }> {
-  const res = await s.app.inject({ method: "POST", url: "/api/games", payload: { seed, seats } });
+  const res = await s.app.inject({ method: "POST", url: "/api/games", payload: { seed, seats, config: { firstPlayer: "seat1" } } });
   expect(res.statusCode).toBe(201);
   const body = res.json<{ gameId: string; seatLinks: Invite[] }>();
   const tokens: Record<string, string> = {};

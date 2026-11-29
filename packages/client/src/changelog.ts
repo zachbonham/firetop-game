@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-29",
+    title: "Who goes first is drawn at random",
+    items: [
+      "New online games draw the first player at random instead of always starting with whoever made the game. Turns then go round in seat order from them, and the log says who was drawn.",
+    ],
+  },
+  {
+    date: "2026-11-29",
     title: "Fixed: tapping a square under a room's name",
     items: [
       "On the wide board, a square right under a room's label (like the path from R6 towards the camp) opened that room's card instead of moving you there. Thanks for the report!",

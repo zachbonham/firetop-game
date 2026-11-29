@@ -70,3 +70,26 @@ describe("createGame", () => {
     expect(s.players[2]!.luck).toBe(ARCHETYPES.lucky.luck);
   });
 });
+
+describe("who goes first", () => {
+  const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i + 1}`, name: `P${i + 1}`, archetype: "warrior" as const }));
+  it("is the first seat by default (older stored games replay unchanged)", () => {
+    for (let seed = 1; seed <= 20; seed++) expect(createGame({ seed, players: players(3) }).currentIndex).toBe(0);
+  });
+  it("is drawn at random with firstPlayer: random, and every seat can be drawn", () => {
+    const firsts = new Set<number>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = createGame({ seed, players: players(4), config: { firstPlayer: "random" } });
+      firsts.add(s.currentIndex);
+      expect(s.log.some((e) => e.text === `${s.players[s.currentIndex]!.name} was drawn to go first.`)).toBe(true);
+    }
+    expect([...firsts].sort()).toEqual([0, 1, 2, 3]);
+  });
+  it("leaves the rest of the setup as it is for the seed", () => {
+    const a = createGame({ seed: 9, players: players(3) });
+    const b = createGame({ seed: 9, players: players(3), config: { firstPlayer: "random" } });
+    expect(b.combination).toEqual(a.combination);
+    expect(b.rooms).toEqual(a.rooms);
+    expect(b.mazeTiles).toEqual(a.mazeTiles);
+  });
+});

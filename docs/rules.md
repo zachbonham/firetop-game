@@ -20,6 +20,9 @@ If everyone else leaves the game (3 missed turns in a row), the last player wins
   maze is unchanged. R13 (off R3) and R14 (off R8) are dead-end side rooms.
 - Maze: 16 tiles (2 cross, 5 T, 3 straight, 4 corner, 2 dead end) dealt into a 4×4 grid; the deal
   is checked to be crossable.
+- Who goes first: drawn at random in online games (`firstPlayer: "random"`, drawn after the rest
+  of the setup), then turns go round in seat order from that player. The engine default is the
+  first seat (`"seat1"`), which older stored games rely on; the local test board offers both.
 
 ## Characters
 Starting stats (defaults; per-game overrides via `config.archetypes`):
