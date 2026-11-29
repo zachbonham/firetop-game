@@ -1,7 +1,7 @@
 import { createContext } from "react";
 import {
   E, N, S, W, describeLoot, isMazeTile,
-  type Encounter, type NodeId, type PeekedEncounter, type PublicEncounter,
+  type Encounter, type NodeId, type PeekedEncounter, type PlayerView, type PublicEncounter,
 } from "@firetop/engine";
 
 const COLORS = ["#e4572e", "#2e9fd6", "#6bb33f", "#e9a81c"];
@@ -43,6 +43,41 @@ export function describeNode(id: NodeId): string {
   }
   const [room] = id.split(".");
   return `room ${room!.toUpperCase()}`;
+}
+
+const placeName = (id: string): string =>
+  id === "entrance" ? "Entrance" : id === "camp" ? "Camp" : id === "maze" ? "Maze" : id === "lair" ? "Lair" : `Room ${id.toUpperCase()}`;
+
+/**
+ * A square or tile in words, for screen readers and the "Where to?" list: where it is, what
+ * the viewer knows is there, and who is standing on it. Same text on the board and the list.
+ */
+export function targetLabel(view: PlayerView, id: NodeId): string {
+  let where: string;
+  if (isMazeTile(id)) {
+    const [, r, c] = id.split(":");
+    const known = view.me?.maze.some((t) => `${t.row}:${t.col}` === `${r}:${c}`);
+    const flip = view.me?.moveOptions.find((o) => o.to === id)?.flip;
+    where = `Maze tile ${r},${c}, ${known ? "revealed" : "face down"}${flip ? " (you'll turn it over)" : ""}`;
+  } else if (id.startsWith("p:")) {
+    const [route, i] = id.slice(2).split(".");
+    const [from, to] = route!.split("-");
+    where = `Path from ${placeName(from!)} to ${placeName(to!)}, square ${Number(i) + 1}`;
+  } else if (id === "maze") {
+    where = "Maze entrance";
+  } else if (id === "entrance" || id === "camp" || id === "lair") {
+    where = placeName(id);
+  } else {
+    const room = id.split(".")[0]!;
+    const pub = view.rooms[room];
+    const peek = view.me?.peeks[room];
+    const what = pub?.revealed && pub.encounter
+      ? `${encounterLabel(pub.encounter)}${pub.cleared ? ", cleared" : ""}`
+      : peek ? `${encounterLabel(peek)} (seen with your scroll)` : "unexplored";
+    where = `${placeName(room)}: ${what}`;
+  }
+  const here = view.players.filter((p) => p.pos === id && p.status === "active" && p.id !== view.viewerId).map((p) => p.name);
+  return here.length ? `${where}. ${here.join(" and ")} ${here.length === 1 ? "is" : "are"} here` : where;
 }
 
 /**

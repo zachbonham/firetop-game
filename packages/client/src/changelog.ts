@@ -17,6 +17,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Bigger text throughout, including room names on the board.",
       "Corridors, maze exits, buttons and boxes stand out more clearly against the background.",
       "Buttons and fields are bigger on touch screens, and a gold ring shows where you are when you use the keyboard.",
+      "You can play from the keyboard: Tab to the board, use the arrow keys to move between the squares you can reach, and press Enter. The panel also lists where you can go (\"Where to?\") and which maze tiles you can re-turn.",
       "Screen readers now hear what happens in the game (your results, other players' moves, and when it's your turn). Cards and help keep keyboard focus inside until you close them, and holding Enter no longer skips past a card.",
     ],
   },

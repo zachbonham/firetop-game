@@ -113,6 +113,11 @@ code.diff { color: var(--muted); font-size: var(--text-xs); word-break: break-al
 .room.cleared .chamber { fill: #2c2721; stroke: #5d5244; }
 .room.cleared .chamber-floor { opacity: 0.25; }
 .room.clickable { cursor: pointer; }
+/* Keyboard focus on the board: a white ring, distinct from the gold "you can go here" */
+.board [data-focus] { outline: none; }
+.board [data-focus]:focus-visible > .sq,
+.board [data-focus]:focus-visible > rect.tile,
+.board [data-focus]:focus-visible > .chamber { stroke: #ffffff; stroke-width: 4; }
 .room.clickable:hover .chamber { stroke: var(--accent); }
 .plaque rect { fill: #1f1a14; stroke: #8a7a62; }
 .plaque text { fill: #e8dcbc; font-size: 12px; font-weight: 700; text-anchor: middle; letter-spacing: 0.5px; }
@@ -343,3 +348,4 @@ h1 .help-toggle { font-size: var(--text-sm); vertical-align: middle; margin-left
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
+.board:focus { outline: none; }
