@@ -1,0 +1,28 @@
+/* Quest log (Quest.tsx, docs/ui-system.md 5.3). */
+.quest-goal { color: var(--color-text); }
+.quest h4 { margin: var(--space-3) 0 var(--space-1); font-size: var(--text-md); }
+.quest-section { border-top: 1px solid var(--color-border-subtle); margin-top: var(--space-2); padding-top: var(--space-1); }
+
+.quest-objectives { list-style: none; margin: var(--space-1) 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.quest-objective { display: flex; align-items: baseline; gap: var(--space-2); }
+.quest-icon { width: 1.2em; text-align: center; flex: none; }
+.quest-label { flex: 1; }
+.quest-progress { color: var(--color-text-muted); font-size: var(--text-sm); text-align: right; }
+.quest-objective.is-done { color: var(--color-text-muted); }
+.quest-objective.is-done .quest-icon { color: var(--color-success); }
+.quest-objective.is-current { font-weight: 600; }
+.quest-objective.is-current .quest-icon { color: var(--color-accent); }
+.quest-objective.is-todo .quest-icon { color: var(--color-text-muted); }
+
+.quest-rooms { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11em, 1fr)); gap: 2px var(--space-3); font-size: var(--text-sm); }
+.quest-room.is-unknown { color: var(--color-text-muted); }
+.quest-room.is-cleared { color: var(--color-success); }
+.quest-room.is-peeked { color: var(--color-secret); grid-column: 1 / -1; }
+.quest-room em { font-style: italic; }
+
+.quest-guesses { margin: 0; padding-left: var(--space-4); font-size: var(--text-sm); }
+
+.quest-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-bottom: var(--space-1); }
+.quest-chips button { min-height: var(--target-min); padding: 0 var(--space-3); border-radius: 999px; font-size: var(--text-sm); }
+.quest-chips button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
+.quest .log ol li svg, .quest-section.log li svg { vertical-align: -1px; margin-right: 2px; }

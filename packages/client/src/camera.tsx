@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { prefersReducedMotion as reducedMotion, shortcutsEnabled } from "./prefs.js";
 
 /**
  * The phone board's camera (docs/milestones.md, M7 step 5). The board scrolls natively inside
@@ -31,7 +32,6 @@ export interface Camera {
   onKeyDown: (e: KeyboardEvent) => void;
 }
 
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function useCamera(opts: {
   wrapRef: RefObject<HTMLElement | null>;
@@ -219,7 +219,7 @@ export function useCamera(opts: {
   const centreOnMe = useCallback(() => centreOn(me), [centreOn, me]);
 
   const onKeyDown = useCallback((e: KeyboardEvent) => {
-    if (!enabled || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!enabled || !shortcutsEnabled() || e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target as HTMLElement;
     if (t.closest("input, select, textarea")) return;
     if (e.key === "m" || e.key === "M") centreOn(me);

@@ -366,3 +366,23 @@ h1 .help-toggle { font-size: var(--text-sm); vertical-align: middle; margin-left
 .seat-mark { display: inline-block; vertical-align: middle; flex-shrink: 0; }
 .portrait-wrap { position: relative; display: inline-flex; vertical-align: middle; }
 .portrait-wrap > .seat-mark { position: absolute; right: -3px; bottom: -3px; }
+
+/* Tabs (Tabs.tsx): Quest / Pack / Players under your actions */
+.tabs { display: flex; flex-direction: column; gap: var(--space-2); }
+.tablist { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line-subtle); }
+.tablist [role="tab"] {
+  flex: 1; border: none; border-bottom: 3px solid transparent; border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: none; color: var(--muted); font-weight: 600;
+}
+.tablist [role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); background: var(--panel); }
+.tab-badge {
+  display: inline-block; min-width: 1.4em; margin-left: var(--space-1); padding: 0 var(--space-1); border-radius: 999px;
+  background: var(--accent); color: var(--color-on-accent); font-size: var(--text-xs); line-height: 1.5;
+}
+.tabpanel > .panel { margin: 0; }
+
+/* HUD: vitals and the next objective */
+.hud { display: flex; flex-direction: column; gap: var(--space-1); }
+.side:not(.sheet) .hud { background: var(--panel); border: 1px solid var(--line-subtle); border-radius: var(--radius-lg); padding: var(--space-2) var(--space-3); }
+.objective { margin: 0; padding: 0 var(--space-1); color: var(--text); font-size: var(--text-sm); }
+.objective::before { content: "▶ "; color: var(--accent); }

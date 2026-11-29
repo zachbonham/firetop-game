@@ -11,8 +11,8 @@
 | M5b | Online client: lobby with invite links, play page over the server API | Done |
 | M6 | Deploy to Fly.io (one machine, persistent disk, Litestream backups), playtest | Deployed: every merge to main ships (docs/deploy.md). Playtesting continues alongside M7. |
 | M7 | Accessible board and phone camera | Done |
-| M8 | HUD, Pack, Quest log, Settings | Next |
-| M9 | Onboarding: practice game and first-game tips | Not started |
+| M8 | HUD, Pack, Quest log, Settings | Done ("ask before moving" left out) |
+| M9 | Onboarding: practice game and first-game tips | Next |
 
 ## M7: Accessible board and phone camera
 
@@ -49,7 +49,10 @@ make the phone board easy to look around.
 
 ## M8: HUD, Pack, Quest log, Settings
 
-docs/ui-system.md sections 5.1 to 5.4.
+docs/ui-system.md sections 5.1 to 5.4. Done: `Tabs.tsx` (Quest / Pack / Players on the online
+page), `Pack.tsx` + `packItems.ts`, `Quest.tsx` + `objectives.ts`, `Settings.tsx` + `prefs.ts`
+(saved per device). The "Where to?" list from M7 is now a setting, off by default. Not done:
+"Ask before moving" (picking a square still moves at once unless there's someone to attack).
 
 - **HUD:** whose turn and the deadline in the top bar; Stamina, Skill, Luck and the key ring
   always visible; a one-line next objective.
