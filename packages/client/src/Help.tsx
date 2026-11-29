@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { DEFAULT_CONFIG as C } from "@firetop/engine";
 import { ABILITY, ARCHS, heroStats } from "./online/heroes.js";
+import { CHANGELOG } from "./changelog.js";
 
 /**
  * Quick help: how to win, what a turn looks like, and the few rules that surprise new
@@ -18,7 +19,10 @@ export function HelpButton({ label = "? How to play" }: { label?: string }) {
   );
 }
 
+type HelpTab = "help" | "news";
+
 export function HelpPopup({ onClose }: { onClose: () => void }) {
+  const [tab, setTab] = useState<HelpTab>("help");
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -28,7 +32,40 @@ export function HelpPopup({ onClose }: { onClose: () => void }) {
   return (
     <div className="card-overlay help-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="help-title">
       <article className="help" tabIndex={-1} ref={(el) => el?.focus()} onClick={(e) => e.stopPropagation()}>
-        <h2 id="help-title">How to play</h2>
+        <h2 id="help-title">{tab === "help" ? "How to play" : "What's new"}</h2>
+        <nav className="help-tabs" aria-label="Help sections">
+          <button aria-pressed={tab === "help"} onClick={() => setTab("help")}>How to play</button>
+          <button aria-pressed={tab === "news"} onClick={() => setTab("news")}>What's new</button>
+        </nav>
+
+        {tab === "news" ? <WhatsNew /> : <HowToPlay />}
+
+        <button className="primary" onClick={onClose}>Got it</button>
+      </article>
+    </div>
+  );
+}
+
+/** The changelog (changelog.ts), newest first. */
+function WhatsNew() {
+  return (
+    <>
+      {CHANGELOG.map((e) => (
+        <section key={`${e.date} ${e.title}`} className="help-news">
+          <h3>{e.title} <time dateTime={e.date}>{formatDate(e.date)}</time></h3>
+          <ul>{e.items.map((t) => <li key={t}>{t}</li>)}</ul>
+        </section>
+      ))}
+    </>
+  );
+}
+
+const formatDate = (d: string) =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+
+function HowToPlay() {
+  return (
+    <>
 
         <section>
           <h3>🎯 Goal</h3>
@@ -109,10 +146,7 @@ export function HelpPopup({ onClose }: { onClose: () => void }) {
             <li>The camp is a safer place to wake up after a defeat. Pass through it early.</li>
           </ul>
         </section>
-
-        <button className="primary" onClick={onClose}>Got it</button>
-      </article>
-    </div>
+    </>
   );
 }
 

@@ -8,6 +8,8 @@ cross a private tile maze, beat the wizard, and open his chest with the right 3 
 - Milestones: [docs/milestones.md](docs/milestones.md)
 - In-game quick help: the **? How to play** button (lobby, waiting room and game top bar),
   `packages/client/src/Help.tsx`. Its numbers come from `DEFAULT_CONFIG`; update its text with rule changes.
+- In-game changelog: the **What's new** tab of that popup, fed by `packages/client/src/changelog.ts`
+  (newest first, written for players). Every player-visible change adds an entry there.
 
 ## Layout
 
