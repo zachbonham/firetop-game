@@ -1,0 +1,14 @@
+/* Sound: the top-bar mute button and the Settings sliders (audio.ts, useSound.tsx, docs/audio.md). */
+
+.sound-toggle { min-width: var(--target-min); font-size: var(--text-lg); line-height: 1; padding: var(--space-1) var(--space-2); }
+h1 .sound-toggle { font-size: var(--text-sm); vertical-align: middle; margin-left: 4px; }
+@media (pointer: coarse) {
+  .sound-toggle { min-width: 44px; min-height: 44px; }
+}
+
+.settings-slider { display: flex; align-items: center; gap: var(--space-2); flex: 0 1 16em; min-width: 12em; }
+.settings-slider input[type="range"] { flex: 1; min-height: var(--target-min); accent-color: var(--color-accent); margin: 0; }
+.settings-slider input[type="range"]:disabled { opacity: 0.5; cursor: not-allowed; }
+.settings-slider output { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; }
+.settings-row.is-disabled .settings-label { color: var(--color-text-muted); }
+.settings-test { align-self: flex-start; min-height: var(--target-min); }

@@ -1,6 +1,8 @@
 import { useId, useState, type ReactNode } from "react";
 import { Modal } from "./Modal.js";
 import { usePrefs, type Prefs } from "./prefs.js";
+import { play } from "./audio.js";
+import { setSound } from "./useSound.js";
 
 /** The per-seat settings the server keeps (sent as today, not stored per device). */
 export interface GameplaySettings { fleeBelow: number; autoLuck: boolean }
@@ -75,6 +77,20 @@ function SettingsDialog({ gameplay, onClose }: {
           />
         </Section>
 
+        <Section title="Sound">
+          <Switch
+            label="Sound"
+            hint="Music and sound effects. Everything a sound tells you is also shown on screen."
+            checked={prefs.sound}
+            onChange={(v) => setSound(v, prefs, setPrefs)}
+          />
+          <Slider label="Music volume" value={prefs.musicVolume} disabled={!prefs.sound} onChange={(v) => setPrefs({ musicVolume: v })} />
+          <Slider label="Effects volume" value={prefs.effectsVolume} disabled={!prefs.sound} onChange={(v) => setPrefs({ effectsVolume: v })} />
+          <button type="button" className="settings-test" disabled={!prefs.sound} onClick={() => play("yourTurn")}>
+            Play a test sound
+          </button>
+        </Section>
+
         <Section title="Keyboard and lists">
           <Switch
             label="Keyboard shortcuts on the board (M, +, −, 0)"
@@ -126,6 +142,29 @@ function Switch({ label, hint, checked, onChange }: { label: string; hint?: stri
         <span className="settings-switch-track" aria-hidden="true"><span className="settings-switch-thumb" /></span>
         <span className="settings-switch-state" aria-hidden="true">{checked ? "On" : "Off"}</span>
       </button>
+    </div>
+  );
+}
+
+function Slider({ label, value, disabled, onChange }: { label: string; value: number; disabled: boolean; onChange: (v: number) => void }) {
+  const id = useId();
+  return (
+    <div className={`settings-row${disabled ? " is-disabled" : ""}`}>
+      <label htmlFor={id} className="settings-label">{label}</label>
+      <div className="settings-slider">
+        <input
+          id={id}
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={value}
+          disabled={disabled}
+          aria-valuetext={`${value}%`}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
+        <output htmlFor={id} aria-hidden="true">{value}%</output>
+      </div>
     </div>
   );
 }

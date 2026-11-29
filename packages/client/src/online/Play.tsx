@@ -15,6 +15,9 @@ import { QuestPanel } from "../Quest.js";
 import { nextObjective } from "../objectives.js";
 import { SettingsButton } from "../Settings.js";
 import { ReportButton } from "./Report.js";
+import { play } from "../audio.js";
+import { cardCue, gameTrack } from "../soundCues.js";
+import { SoundButton, useMusic, useViewCues } from "../useSound.js";
 import { Tabs } from "../Tabs.js";
 import { ApiError, api, type GameResponse, type StartedGame } from "./api.js";
 import { WaitingRoom } from "./WaitingRoom.js";
@@ -123,6 +126,16 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
     setSelectedTo(null);
     setSelectedTile(null);
   }, [game?.seq]);
+
+  // Sound (docs/audio.md): the lobby loop while waiting, then the game loop and the cues.
+  const status = game?.status;
+  useMusic(!status ? null : status === "waiting" ? "lobby" : gameTrack(view));
+  useViewCues(status === "waiting" ? null : view, { abandoned: status === "abandoned" });
+  const lastStatus = useRef(status);
+  useEffect(() => {
+    if (lastStatus.current === "waiting" && status === "active") play("uiStart");
+    lastStatus.current = status;
+  }, [status]);
   // Phones: the camera comes back to you when your turn starts, when you move and when a card
   // closes; never during other players' turns.
   const cam = useCamera({
@@ -178,9 +191,12 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
   };
   const onRoomClick = (room: string) => {
     const pub = view.rooms[room];
-    if (pub?.revealed && pub.encounter) return setCards([roomCard(room, pub.encounter, { cleared: pub.cleared })]);
-    const peek = view.me?.peeks[room];
-    if (peek) setCards([roomCard(room, peek, { secret: true })]);
+    const card = pub?.revealed && pub.encounter
+      ? roomCard(room, pub.encounter, { cleared: pub.cleared })
+      : view.me?.peeks[room] ? roomCard(room, view.me.peeks[room], { secret: true }) : null;
+    if (!card) return;
+    play(cardCue(card.tone));
+    setCards([card]);
   };
   const winner = view.players.find((p) => p.id === view.winner);
   const news = game.status === "active" ? sinceMyLastTurn(view).length : 0;
@@ -240,6 +256,7 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
         {busy && <span className="hint">sending…</span>}
         <span className="hint">You are <b>{me.name}</b></span>
         <ReportButton gameId={gameId} token={token} seq={game.seq} turn={view.turn} />
+        <SoundButton />
         <SettingsButton {...(gameplay ? { gameplay } : {})} />
         <HelpButton label="?" />
       </header>
