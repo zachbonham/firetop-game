@@ -135,6 +135,13 @@ export function Setup({ initial, onStart, onLoad }: Props) {
             <input type="number" value={setup.seed} onChange={(e) => setSetup({ ...setup, seed: Math.floor(Number(e.target.value) || 0) })} />
           </label>
           <button onClick={() => setSetup({ ...setup, seed: randomSeed() })}>🎲 New seed</button>
+          <label>
+            Who goes first{" "}
+            <select value={cfg.firstPlayer} onChange={(e) => upd({ firstPlayer: e.target.value as GameConfig["firstPlayer"] })}>
+              <option value="seat1">the first seat</option>
+              <option value="random">drawn at random</option>
+            </select>
+          </label>
         </div>
       </section>
 

@@ -94,13 +94,20 @@ export function createGame(opts: NewGameOptions): GameState {
     };
   });
 
+  // Drawn last, so the rest of the setup is the same for a seed whoever starts.
+  const first = config.firstPlayer === "random" ? rng.int(players.length) : 0;
+  const startLog = [{ turn: 1, type: "start", text: `Game started with ${players.length} players.` }];
+  if (config.firstPlayer === "random") {
+    startLog.push({ turn: 1, type: "start", text: `${players[first]!.name} was drawn to go first.` });
+  }
+
   return {
     version: 1,
     seed: opts.seed,
     rng: rng.state,
     config,
     players,
-    currentIndex: 0,
+    currentIndex: first,
     turn: 1,
     phase: "roll",
     pendingRoll: null,
@@ -112,7 +119,7 @@ export function createGame(opts: NewGameOptions): GameState {
     dropped: {},
     guesses: [],
     winner: null,
-    log: [{ turn: 1, type: "start", text: `Game started with ${players.length} players.` }],
+    log: startLog,
   };
 }
 

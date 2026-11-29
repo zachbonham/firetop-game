@@ -29,7 +29,7 @@ const auth = (token: string) => ({ authorization: `Bearer ${token}` });
 async function newGame(s: Server) {
   const res = await s.app.inject({
     method: "POST", url: "/api/games",
-    payload: { seed: 11, seats: [{ name: "Ann", archetype: "warrior" }, { name: "Bo", archetype: "lucky", bot: true }] },
+    payload: { seed: 11, config: { firstPlayer: "seat1" }, seats: [{ name: "Ann", archetype: "warrior" }, { name: "Bo", archetype: "lucky", bot: true }] },
   });
   expect(res.statusCode).toBe(201);
   const body = res.json<{ gameId: string; seatLinks: { url: string }[] }>();
@@ -117,7 +117,7 @@ describe("admin export", () => {
     expect(out.reports.map((r) => [r.note, r.seq])).toEqual([["something odd", 1]]);
 
     // Replaying the export reproduces the server's game.
-    let st: GameState = createGame({ seed: out.setup.seed, players: out.setup.seats.map(({ id, name, archetype }) => ({ id, name, archetype })) });
+    let st: GameState = createGame({ seed: out.setup.seed, config: out.setup.config, players: out.setup.seats.map(({ id, name, archetype }) => ({ id, name, archetype })) });
     for (const a of out.actions) {
       const r = applyAction(st, a.actor, a.action);
       expect(r.ok).toBe(true);

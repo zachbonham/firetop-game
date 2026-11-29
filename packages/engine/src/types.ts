@@ -46,6 +46,13 @@ export interface ArchetypeStats {
 }
 
 export interface GameConfig {
+  /**
+   * Who takes the first turn: the first seat, or one drawn at random (from the game's seed,
+   * after the rest of the setup); play then goes round in seat order from them. The default
+   * stays "seat1" so older stored games (whose config omits it) replay unchanged; the server
+   * sets "random" for every new online game.
+   */
+  firstPlayer: "seat1" | "random";
   keyCount: number;
   comboSize: number;
   wizard: MonsterCard;

@@ -64,6 +64,7 @@ export const MAZE_DEAL: Record<TileType, number> = {
 };
 
 export const DEFAULT_CONFIG: GameConfig = {
+  firstPlayer: "seat1",
   keyCount: 7,
   comboSize: 3,
   wizard: { name: "The Warlock", skill: 9, stamina: 12 },

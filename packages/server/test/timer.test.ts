@@ -46,7 +46,7 @@ const ONE_HUMAN: Seat[] = [
 ];
 
 async function create(s: Server, seats: Seat[], extra: Record<string, unknown> = {}) {
-  const res = await s.app.inject({ method: "POST", url: "/api/games", payload: { seed: 3, seats, ...extra } });
+  const res = await s.app.inject({ method: "POST", url: "/api/games", payload: { seed: 3, seats, config: { firstPlayer: "seat1" }, ...extra } });
   expect(res.statusCode).toBe(201);
   const body = res.json<{ gameId: string; seatLinks: { playerId: string; url: string }[]; invite: { url: string } | null }>();
   const tokens = Object.fromEntries(body.seatLinks.map((i) => [i.playerId, i.url.split("#")[1]!]));

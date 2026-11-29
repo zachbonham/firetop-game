@@ -201,7 +201,8 @@ export class GameStore {
     if (configError) throw new ApiError(400, configError, "bad_config");
 
     const seed = input.seed ?? randomInt(0, 2 ** 32);
-    const config = input.config ?? {};
+    // Who goes first is drawn at random for every new game (the default would be the creator's seat).
+    const config: Partial<GameConfig> = { firstPlayer: "random", ...input.config };
     const seats: SeatRow[] = [];
     const tokens: CreatedGame["tokens"] = [];
     input.seats.forEach((s, i) => {

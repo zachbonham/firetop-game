@@ -21,6 +21,10 @@ export function checkConfig(config: unknown): string | null {
   if (!isObject(config)) return "config must be an object";
   for (const [k, v] of Object.entries(config)) {
     if (!(k in TEMPLATE)) return `config.${k} is not a rule setting`;
+    if (k === "firstPlayer") {
+      if (v !== "seat1" && v !== "random") return "config.firstPlayer must be \"seat1\" or \"random\"";
+      continue;
+    }
     const err = checkValue(v, TEMPLATE[k], `config.${k}`);
     if (err) return err;
   }
