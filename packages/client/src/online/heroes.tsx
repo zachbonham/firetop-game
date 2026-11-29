@@ -6,7 +6,7 @@ export const ARCHS: Archetype[] = ["warrior", "survivor", "lucky"];
 export const ABILITY: Record<Archetype, string> = {
   warrior: "best fighter",
   survivor: "deep Stamina, rests heal more",
-  lucky: "rerolls lost rounds, rests win Luck back",
+  lucky: "moves 1 further, a free Luck reroll every fight, rests win Luck back",
 };
 
 export function heroStats(a: Archetype): string {

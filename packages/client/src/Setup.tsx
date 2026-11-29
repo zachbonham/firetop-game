@@ -150,11 +150,13 @@ export function Setup({ initial, onStart, onLoad }: Props) {
               <span>Luck</span>
               <span title="Extra Stamina each rest restores">Rest +Stam</span>
               <span title="Luck each rest restores, up to starting Luck">Rest +Luck</span>
+              <span title="Added to every movement roll">+Move</span>
+              <span title="Free Luck tokens in each fight, spent first">Fight Luck</span>
             </div>
             {ARCHS.map((a) => (
               <div key={a} className="arch-row">
                 <b>{a}</b>
-                {(["skill", "stamina", "luck", "restBonus", "luckOnRest"] as const).map((stat) =>
+                {(["skill", "stamina", "luck", "restBonus", "luckOnRest", "moveBonus", "fightLuck"] as const).map((stat) =>
                   <input
                     key={stat}
                     type="number"

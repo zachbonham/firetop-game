@@ -12,21 +12,25 @@ import type { Archetype, ArchetypeStats, GameConfig, ItemId, ItemTier, MonsterCa
  *   4: re-turning a maze tile can't cut you off from the maze entrance.
  *   5: every room is guarded (monster or trap) and holds an item, dealt by
  *      tier; keys are spread over the rooms separately; traps must be
- *      disarmed; new rare items; 14 rooms (4 more, alongside the old ones).
+ *      disarmed (a Luck token buys a second try); new rare items; 14 rooms
+ *      (4 more, alongside the old ones); Lucky moves 1 further and gets a
+ *      free Luck token in every fight.
  */
 export const RULES_VERSION: number = 5;
 
 /**
- * Tuned with `npm run sim` / `npm run diag` (rules v3): each archetype wins
- * about a third of head-to-heads.
+ * Tuned with `npm run sim` / `npm run diag`. Rules v5 (200 games): Warrior
+ * beats Lucky about 53:47 (Warrior should edge a straight fight, not dominate
+ * it) and Lucky edges Survivor about 53:47.
  *   warrior: best fighter.
  *   survivor: deep Stamina and rests heal more.
- *   lucky: rerolls lost rounds, and rests win Luck back.
+ *   lucky: rerolls lost rounds, rests win Luck back, moves 1 further, and
+ *          gets a free Luck token in every fight.
  */
 export const ARCHETYPES: Record<Archetype, ArchetypeStats> = {
   warrior: { skill: 9, stamina: 14, luck: 1 },
   survivor: { skill: 8, stamina: 20, luck: 2, restBonus: 2 },
-  lucky: { skill: 8, stamina: 14, luck: 5, luckOnRest: 2 },
+  lucky: { skill: 8, stamina: 14, luck: 5, luckOnRest: 2, moveBonus: 1, fightLuck: 1 },
 };
 
 export const MONSTERS: readonly MonsterCard[] = [

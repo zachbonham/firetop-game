@@ -31,8 +31,8 @@ describe("playerView never leaks secrets", () => {
             expect(v.rooms[id]!.encounter).not.toHaveProperty("key");
           }
         }
-        // Others' maze positions stay hidden. (The viewer's own move options can name the same tile.)
-        const othersJson = JSON.stringify({ ...v, me: undefined });
+        // Others' maze positions stay hidden. (The viewer's own position and moves can name the same tile.)
+        const othersJson = JSON.stringify({ ...v, me: undefined, players: v.players.filter((p) => p.id !== viewer.id) });
         for (const p of s.players) {
           if (p.id === viewer.id) continue;
           expect(othersJson).not.toContain(`"${p.pos}"`.startsWith('"m:') ? `"${p.pos}"` : "\u0000never");

@@ -24,15 +24,15 @@ If everyone else leaves the game (3 missed turns in a row), the last player wins
 ## Characters
 Starting stats (defaults; per-game overrides via `config.archetypes`):
 
-| Archetype | Skill | Stamina | Luck | Resting |
-|---|---|---|---|---|
-| Warrior | 9 | 14 | 1 | +4 Stamina |
-| Survivor | 8 | 20 | 2 | +6 Stamina (`restBonus` 2) |
-| Lucky | 8 | 14 | 5 | +4 Stamina and +2 Luck, never above starting Luck (`luckOnRest` 2) |
+| Archetype | Skill | Stamina | Luck | Resting | Also |
+|---|---|---|---|---|---|
+| Warrior | 9 | 14 | 1 | +4 Stamina | |
+| Survivor | 8 | 20 | 2 | +6 Stamina (`restBonus` 2) | |
+| Lucky | 8 | 14 | 5 | +4 Stamina and +2 Luck, never above starting Luck (`luckOnRest` 2) | +1 to every movement roll (`moveBonus` 1); one free Luck token in every fight, spent before their own and not kept (`fightLuck` 1) |
 
-Luck is spent in combat (see below), so the Lucky earn it back by resting. A Potion of Luck can
-still take anyone above their starting Luck. Rules v3 tuned these so each archetype wins
-roughly half its two-player match-ups in `npm run sim`.
+Luck is spent in combat and on traps (see below), so the Lucky earn it back by resting. A Potion
+of Luck can still take anyone above their starting Luck. Rules v5 tuned these with `npm run sim`
+so the Warrior edges the Lucky in a straight match-up (about 53:47) without dominating it.
 
 ## A turn
 Before rolling you may **use items** (free, any number). Then, instead of rolling you may
@@ -47,7 +47,8 @@ Before rolling you may **use items** (free, any number). Then, instead of rollin
 ## Rooms
 - **Monster:** fight it (see Combat). Win and you take the room's item and key. Flee and it keeps
   its wounds; the next visitor fights what is left of it.
-- **Trap:** roll 2d6. At or under your Skill, you disarm it and take the loot. Over, it springs:
+- **Trap:** roll 2d6. At or under your Skill, you disarm it and take the loot. With auto-luck on, a
+  failed roll is tried once more for a Luck token. Still over, it springs:
   you lose its damage (1–3) and are thrown back to the square you came from. It stays armed.
 - A room's loot is secret until its guard is beaten (a Scroll of Seeing shows it to the reader).
 

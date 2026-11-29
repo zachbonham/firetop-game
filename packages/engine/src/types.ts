@@ -39,6 +39,10 @@ export interface ArchetypeStats {
   restBonus?: number;
   /** Luck each rest restores, never above the archetype's starting Luck. Default 0. */
   luckOnRest?: number;
+  /** Added to every movement roll. Default 0. */
+  moveBonus?: number;
+  /** Free Luck tokens for each fight, spent before your own Luck; unused ones don't carry over. Default 0. */
+  fightLuck?: number;
 }
 
 export interface GameConfig {

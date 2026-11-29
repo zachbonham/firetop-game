@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARCHETYPES, DEFAULT_CONFIG, E, N, S, W, applyAction, botAction, checkInvariants, mazeHint, openings, playerView, reachable, type GameState } from "../src/index.js";
+import { ARCHETYPES, DEFAULT_CONFIG, E, N, S, W, applyAction, botAction, checkInvariants, createGame, mazeHint, openings, playerView, reachable, type GameState } from "../src/index.js";
 import { act, newGame, patch, removeKey } from "./helpers.js";
 
 const inMove = (s: GameState, roll: number) => patch(s, (x) => { x.phase = "move"; x.pendingRoll = roll; });
@@ -120,6 +120,31 @@ describe("encounters", () => {
     }
     expect(sprung).toBeGreaterThan(0);
     expect(disarmed).toBeGreaterThan(0);
+  });
+  it("Luck buys a second try at a trap, only when the first one fails", () => {
+    const tries = (luck: number, autoLuck: boolean) => {
+      let cleared = 0, spent = 0;
+      for (let seed = 1; seed <= 80; seed++) {
+        let s = patch(newGame(seed), (x) => {
+          x.rooms.r1!.encounter = { kind: "trap", damage: 1, item: null, key: null };
+          x.players[0]!.pos = "p:entrance-r1.1";
+          x.players[0]!.skill = 6;
+          x.players[0]!.luck = luck;
+          x.players[0]!.settings.autoLuck = autoLuck;
+        });
+        s = act(inMove(s, 1), "p1", { type: "move", to: "r1.0" });
+        if (s.rooms.r1!.cleared) cleared++;
+        spent += luck - s.players[0]!.luck;
+      }
+      return { cleared, spent };
+    };
+    const none = tries(0, true), off = tries(3, false), lucky = tries(3, true);
+    expect(off.spent).toBe(0);
+    expect(off.cleared).toBe(none.cleared);
+    expect(lucky.cleared).toBeGreaterThan(none.cleared);
+    // At most one token per attempt, and only on a failed first roll.
+    expect(lucky.spent).toBeLessThanOrEqual(80);
+    expect(lucky.spent).toBe(80 - none.cleared);
   });
   it("fleeing costs Stamina, and can finish you off", () => {
     const dragon = { kind: "monster", name: "Dragon", skill: 30, stamina: 50, item: null, key: null } as const;
@@ -478,5 +503,42 @@ describe("camp", () => {
     s = act(inMove(s, 1), "p1", { type: "move", to: "r6.0" });
     expect(s.players[0]!.pos).toBe("camp");
     expect(s.players[0]!.skipNextTurn).toBe(true);
+  });
+});
+
+describe("heroes", () => {
+  const luckyGame = (seed: number, lucky: Partial<GameState["config"]["archetypes"]["lucky"]> = {}) =>
+    createGame({
+      seed,
+      players: [{ id: "p1", name: "L", archetype: "lucky" }, { id: "p2", name: "W", archetype: "warrior" }],
+      config: { archetypes: { ...DEFAULT_CONFIG.archetypes, lucky: { ...DEFAULT_CONFIG.archetypes.lucky, ...lucky } } },
+    });
+
+  it("the Lucky move 1 further", () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const plain = act(luckyGame(seed, { moveBonus: 0 }), "p1", { type: "roll" }).pendingRoll!;
+      expect(act(luckyGame(seed), "p1", { type: "roll" }).pendingRoll).toBe(plain + 1);
+    }
+  });
+
+  it("the Lucky spend a free Luck token in each fight before their own", () => {
+    // One lost round, then they flee: count fights that leave their own single token untouched.
+    const kept = (fightLuck: number) => {
+      let n = 0;
+      for (let seed = 1; seed <= 60; seed++) {
+        let s = patch(luckyGame(seed, { fightLuck }), (x) => {
+          x.players[0]!.luck = 1;
+          x.players[0]!.stamina = 11;
+          x.players[0]!.settings.fleeBelow = 10;
+          x.rooms.r1!.encounter = { kind: "monster", name: "Brute", skill: 12, stamina: 20, item: null, key: null };
+          x.players[0]!.pos = "p:entrance-r1.1";
+        });
+        s = act(inMove(s, 1), "p1", { type: "move", to: "r1.0" });
+        expect(s.players[0]!.luck).toBeLessThanOrEqual(1);
+        if (s.players[0]!.luck === 1) n++;
+      }
+      return n;
+    };
+    expect(kept(1)).toBeGreaterThan(kept(0));
   });
 });

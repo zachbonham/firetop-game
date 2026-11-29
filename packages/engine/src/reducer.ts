@@ -56,10 +56,12 @@ function dispatch(s: GameState, rng: Rng, actor: Actor, a: Action): string | nul
       if (p.pos === LAIR) return "in the lair: guess the chest, rest or leave";
       const die = rng.d6();
       const boots = p.items.includes("boots") ? s.config.items.bootsMove : 0;
-      const roll = die + boots;
+      const hero = s.config.archetypes[p.archetype].moveBonus ?? 0;
+      const roll = die + boots + hero;
       s.pendingRoll = roll;
       s.phase = "move";
-      log(s, "roll", boots ? `${p.name} rolled ${die} (+${boots} Boots of Speed).` : `${p.name} rolled ${roll}.`, p.id);
+      const extras = [boots ? `+${boots} Boots of Speed` : "", hero ? `+${hero} ${p.archetype}` : ""].filter(Boolean).join(", ");
+      log(s, "roll", extras ? `${p.name} rolled ${die} (${extras}).` : `${p.name} rolled ${roll}.`, p.id);
       if (reachable(s, p, roll).size === 0) {
         log(s, "stuck", `${p.name} has nowhere to move.`, p.id);
         endTurn(s);
@@ -247,7 +249,8 @@ function fighterOf(s: GameState, p: Player, vsMonster: boolean): Fighter {
   return {
     skill: p.skill + sword,
     stamina: p.stamina,
-    luck: p.luck,
+    // A hero's free per-fight Luck sits on top of their own; applyFighter spends it first.
+    luck: p.luck + (s.config.archetypes[p.archetype].fightLuck ?? 0),
     fleeBelow: p.settings.fleeBelow,
     autoLuck: p.settings.autoLuck,
     block: p.items.includes("shield") ? s.config.items.shieldBlock : 0,
@@ -256,7 +259,8 @@ function fighterOf(s: GameState, p: Player, vsMonster: boolean): Fighter {
 
 function applyFighter(p: Player, f: Fighter) {
   p.stamina = f.stamina;
-  p.luck = f.luck;
+  // Free per-fight Luck is spent first and never adds to your own.
+  p.luck = Math.min(p.luck, f.luck);
 }
 
 /** Returns false if the player left the square (fled or was defeated). */
@@ -274,15 +278,24 @@ function resolveRoom(s: GameState, rng: Rng, p: Player, room: string, from: Node
   const enc = rs.encounter;
 
   if (enc.kind === "trap") {
-    // Disarm it: roll 2d6, at or under your Skill. Fail and it springs, and you're thrown back
-    // out; it stays armed for the next try.
-    const roll = rng.d6() + rng.d6();
+    // Disarm it: roll 2d6, at or under your Skill. With auto-luck on, a failed roll can be
+    // tried again for a Luck token. Fail and it springs, and you're thrown back out; it stays
+    // armed for the next try.
+    let roll = rng.d6() + rng.d6();
+    let lucky = false;
+    if (roll > p.skill && p.settings.autoLuck && p.luck > 0) {
+      p.luck--;
+      lucky = true;
+      roll = rng.d6() + rng.d6();
+    }
+    const luckNote = lucky ? ", spending a Luck token on a second try" : "";
     if (roll <= p.skill) {
       rs.cleared = true;
-      log(s, "trap", `${p.name} disarmed a trap (rolled ${roll}).`, p.id);
+      log(s, "trap", `${p.name} disarmed a trap (rolled ${roll}${luckNote}).`, p.id);
       takeLoot(s, p, enc);
       return true;
     }
+    if (lucky) log(s, "trap", `${p.name} spent a Luck token, but the second try failed too.`, p.id);
     p.stamina = Math.max(0, p.stamina - enc.damage);
     log(s, "trap", `${p.name} sprang a trap (rolled ${roll}, -${enc.damage} Stamina).`, p.id);
     if (p.stamina <= 0) {
