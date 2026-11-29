@@ -13,6 +13,7 @@
 | M7 | Accessible board and phone camera | Done |
 | M8 | HUD, Pack, Quest log, Settings | Done ("ask before moving" left out) |
 | M9 | Onboarding: practice game and first-game tips | Next |
+| M10 | Audio: lobby music, game sounds, win and loss stings, audio settings | Not started |
 
 ## M7: Accessible board and phone camera
 
@@ -72,3 +73,42 @@ docs/ui-system.md section 6.
   keys, the maze, traps). Also shown once per device in online games unless tips are off.
 - Help split into tabs (Goal, A turn, Fights, Maze, Heroes); "Replay the first-game guide" in
   Settings.
+
+## M10: Audio
+
+Sound that adds atmosphere and feedback without ever being needed to play: everything a sound
+tells you is also on screen (WCAG 1.3.3, Game Accessibility Guidelines).
+
+1. **Audio engine.** One small module (`audio.ts`) over the Web Audio API, or Howler.js if
+   mobile quirks make that worthwhile: separate music and effects buses with their own volumes,
+   a master mute, and short crossfades. Nothing plays until the player has interacted with the
+   page (browser autoplay rules); the first tap or key press unlocks it. Pause music while the
+   tab is hidden. Sounds are preloaded per screen and kept small (OGG/MP3, effects under ~50 KB,
+   music loops under ~1 MB, streamed).
+2. **Lobby audio.** A quiet ambient loop for the lobby, join and waiting-room pages (dungeon
+   ambience: low drone, distant drips, torch crackle). Soft UI sounds for create/join and a
+   chime when a seat is taken or the game starts.
+3. **Gameplay audio.**
+   - A calmer in-game ambient loop, a little tenser in the maze and the lair.
+   - Effects: dice roll, footsteps per square moved, entering a room, monster growl and fight
+     hits (win/lose a round), trap spring and disarm, picking up an item or key, drinking a
+     potion, eating, maze tile flip and turn, Luck reroll, falling, waking at camp or the
+     entrance.
+   - "Your turn" chime when play comes back to you (online, also when the tab is in the
+     background, if the tab is open).
+   - Other players' moves are quiet or silent so a long catch-up doesn't turn into noise.
+   - Card popups get a short sound matched to the card (monster, treasure, trap, wizard, duel).
+4. **Win audio.** A victory fanfare and a short music sting when you open the chest, and a
+   quieter "game over" cue for everyone else.
+5. **Lose audio.** A low sting for being defeated (falling), and a sombre cue when the game ends
+   with someone else winning, when you leave the game after missed turns, or when it's abandoned.
+6. **Settings.** In the existing Settings dialog (prefs.ts, saved per device): Sound on/off
+   (default off until the player turns it on, or on after the first interaction: decide when
+   building), Music volume, Effects volume, and a "Mute" button reachable from the top bar.
+   Respect the device's silent/mute state where the browser exposes it.
+7. **Assets and licensing.** Original or CC0/royalty-free sounds only, with each file's source
+   and licence listed in docs/audio.md (like docs/art.md for art). No sounds or music from
+   existing games.
+8. **Tests.** Unit tests for the event-to-sound mapping (from the same log events and view
+   changes that drive cards and announcements) and for the prefs; an e2e check that nothing
+   plays with sound off and that the Settings controls are accessible.
