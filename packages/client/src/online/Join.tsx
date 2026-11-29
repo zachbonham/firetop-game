@@ -94,7 +94,7 @@ export function Join() {
           {lobby.seats.map((s, i) => (
             <li key={s.playerId} className={s.status === "open" ? "open" : ""}>
               {s.archetype && s.status !== "open"
-                ? <Portrait archetype={s.archetype} color={seatColor(i)} size={32} />
+                ? <Portrait archetype={s.archetype} seat={i} size={32} />
                 : <span className="portrait open-seat" style={{ width: 32, height: 32, borderColor: seatColor(i) }}>?</span>}
               {s.status === "open"
                 ? <span className="hint">{i === openIdx ? "your seat, once you join" : "open"}</span>

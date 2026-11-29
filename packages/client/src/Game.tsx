@@ -11,6 +11,7 @@ import { PORTRAIT } from "./layout.js";
 import { useBoardFocus, useIsPhone } from "./useBoardFocus.js";
 import { CardPopup, Portrait, Vitals, cardsBetween, roomCard, type CardData } from "./Cards.js";
 import { MazeTurned, describeNode, encounterLabel, seatColor } from "./describe.js";
+import { SeatMark } from "./SeatMark.js";
 import { saveData, type AutosaveStatus } from "./autosave.js";
 import { downloadJson } from "./files.js";
 import { act, sessionName, stats, undo, undoHumanTurn, type Session } from "./session.js";
@@ -143,7 +144,7 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
       <header className="topbar">
         <b>Turn {state.turn}</b>
         <span>
-          <span className="swatch" style={{ background: seatColor(state.currentIndex) }} /> {current.name}
+          <SeatMark seat={state.currentIndex} /> {current.name}
           {isBot(current.id) ? " (bot)" : ""} · {state.phase}
           {state.pendingRoll !== null ? ` · rolled ${state.pendingRoll}` : ""}
         </span>
@@ -226,7 +227,7 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
               {sheetOpen ? "▼ Back to the board" : "▲ Players, chest & log"}
             </button>
           )}
-          {phone && !covered && viewer && <Vitals player={viewer} color={seatColor(view.players.indexOf(viewer))} />}
+          {phone && !covered && viewer && <Vitals player={viewer} seat={view.players.indexOf(viewer)} />}
           {!finished && actorView && (
             // The tile pickers must match the board: on phones the maze is drawn turned.
             <MazeTurned.Provider value={phone}>
@@ -275,7 +276,7 @@ function Players({ state, view, god, isBot, onSettings }: {
         return (
           <div key={real.id} className={`player${i === state.currentIndex ? " current" : ""}${p.status !== "active" ? " removed" : ""}`}>
             <div>
-              <Portrait archetype={p.archetype} color={seatColor(i)} /> <b>{p.name}</b> <small>{p.archetype}{isBot(p.id) ? " · bot" : ""}</small>
+              <Portrait archetype={p.archetype} seat={i} /> <b>{p.name}</b> <small>{p.archetype}{isBot(p.id) ? " · bot" : ""}</small>
             </div>
             <div className="stats-line">
               Skill {p.skill} · Stamina <meter min={0} max={p.maxStamina} value={p.stamina} /> {p.stamina}/{p.maxStamina} · Luck {p.luck}

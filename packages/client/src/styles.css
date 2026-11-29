@@ -132,15 +132,18 @@ code.diff { color: var(--muted); font-size: var(--text-xs); word-break: break-al
 .sq.big { fill: #2f2a3a; stroke: #b8a46a; stroke-width: 2.5; }
 .sq.target { stroke: var(--target); stroke-width: 3; fill: #7a6220; }
 .sq.big.target { fill: #4a3c18; }
-.sq.selected { fill: var(--target); }
+.sq.selected { fill: var(--target); stroke: #fff3c4; stroke-width: 3; }
 .clickable { cursor: pointer; }
 .big-label { fill: #e8dcbc; font-size: 13px; text-anchor: middle; font-weight: 700; paint-order: stroke; stroke: #1a1612; stroke-width: 3px; }
 .maze-frame { fill: #1c1a22; stroke: #5b4a7a; stroke-width: 2; }
 .tile { fill: url(#stone); stroke: #25211b; }
 .tile.facedown { fill: url(#slate); stroke: #3d3b4d; }
 .tile.target { stroke: var(--target); stroke-width: 3; }
-.tile.flipping { stroke: var(--color-maze); stroke-width: 3; }
-.tile.selected { stroke: #ff7fd0; stroke-width: 3; }
+/* Flipping: dashed blue; picked to re-turn: dotted white plus a ↻ glyph. Never colour alone. */
+.tile.flipping { stroke: var(--color-maze); stroke-width: 3; stroke-dasharray: 6 4; }
+.tile.selected { stroke: #ffffff; stroke-width: 3; stroke-dasharray: 2 3; }
+.state-glyph { fill: #16120e; font-size: 13px; font-weight: 800; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #fff3c4; stroke-width: 2px; }
+.tile ~ .state-glyph { fill: #ffffff; stroke: #16120e; }
 .rune { fill: none; stroke: #5b4a7a; stroke-width: 1.5; }
 .tile-paths .carve-edge { stroke: #a39880; stroke-width: 15; fill: #a39880; }
 .tile-paths .carve { stroke: #1f1b16; stroke-width: 11; fill: #1f1b16; }
@@ -151,8 +154,8 @@ code.diff { color: var(--muted); font-size: var(--text-xs); word-break: break-al
 .tile-icon .tile-paths .carve-edge { stroke-width: 14; }
 .tile-icon .tile-paths .carve { stroke-width: 10; }
 .entry-mark { fill: var(--color-maze); }
-.token path { stroke: #111; stroke-width: 1.4; }
-.token text { fill: #111; font-size: 8px; font-weight: 800; text-anchor: middle; }
+.token path { stroke: #111; stroke-width: 1.5; }
+.token text { fill: #111; font-size: 9px; font-weight: 800; text-anchor: middle; }
 .token-glow { fill: none; stroke: #fff3c4; stroke-width: 2; opacity: 0.8; }
 .dropped text { fill: #f0c24a; font-size: 12px; font-weight: 700; paint-order: stroke; stroke: #1a1612; stroke-width: 3px; }
 svg .hint { fill: var(--muted); font-size: 12px; }
@@ -349,3 +352,8 @@ h1 .help-toggle { font-size: var(--text-sm); vertical-align: middle; margin-left
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 .board:focus { outline: none; }
+
+/* Seat markers: a shape per seat beside names, and a badge on portraits */
+.seat-mark { display: inline-block; vertical-align: middle; flex-shrink: 0; }
+.portrait-wrap { position: relative; display: inline-flex; vertical-align: middle; }
+.portrait-wrap > .seat-mark { position: absolute; right: -3px; bottom: -3px; }

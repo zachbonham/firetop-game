@@ -2,7 +2,7 @@ import { HelpButton } from "./Help.js";
 import { useState } from "react";
 import { BOARD, DEFAULT_CONFIG, ITEM_NAMES, MONSTERS, type Archetype, type GameConfig, type ItemId } from "@firetop/engine";
 import { fromSave, type Seat, type Session, type SessionSetup } from "./session.js";
-import { seatColor } from "./describe.js";
+import { SeatMark } from "./SeatMark.js";
 import { downloadJson, readJsonFile } from "./files.js";
 
 const ARCHS: Archetype[] = ["warrior", "survivor", "lucky"];
@@ -110,7 +110,7 @@ export function Setup({ initial, onStart, onLoad }: Props) {
           <tbody>
             {seats.map((s, i) => (
               <tr key={i}>
-                <td><span className="swatch" style={{ background: seatColor(i) }} /></td>
+                <td><SeatMark seat={i} /></td>
                 <td><input aria-label={`Player ${i + 1} name`} value={s.name} onChange={(e) => setSeat(i, { name: e.target.value })} /></td>
                 <td>
                   <select aria-label={`Player ${i + 1} archetype`} value={s.archetype} onChange={(e) => setSeat(i, { archetype: e.target.value as Archetype })}>

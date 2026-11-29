@@ -4,10 +4,20 @@ import {
   type Encounter, type NodeId, type PeekedEncounter, type PlayerView, type PublicEncounter,
 } from "@firetop/engine";
 
-const COLORS = ["#e4572e", "#2e9fd6", "#6bb33f", "#e9a81c"];
+/**
+ * Seat colours from the Okabe–Ito set (distinct under the common colour-blindnesses), each
+ * paired with a token shape so seats never depend on colour alone (WCAG 1.4.1).
+ */
+const COLORS = ["#e69f00", "#56b4e9", "#009e73", "#cc79a7"];
+export type SeatShape = "shield" | "circle" | "diamond" | "triangle";
+const SHAPES: SeatShape[] = ["shield", "circle", "diamond", "triangle"];
 
 export function seatColor(idx: number): string {
   return COLORS[idx % COLORS.length]!;
+}
+
+export function seatShape(idx: number): SeatShape {
+  return SHAPES[idx % SHAPES.length]!;
 }
 
 /**

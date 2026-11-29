@@ -10,7 +10,7 @@
 | M5 | Board art (SVG map, maze tiles, card popups), phone layout | Done (art slots for hand-made art: docs/art.md) |
 | M5b | Online client: lobby with invite links, play page over the server API | Done |
 | M6 | Deploy to Fly.io (one machine, persistent disk, Litestream backups), playtest | Deployed: every merge to main ships (docs/deploy.md). Playtesting continues alongside M7. |
-| M7 | Accessible board and phone camera | In progress (steps 1 to 3 done) |
+| M7 | Accessible board and phone camera | In progress (steps 1 to 4 done) |
 | M8 | HUD, Pack, Quest log, Settings | Not started |
 | M9 | Onboarding: practice game and first-game tips | Not started |
 
@@ -29,9 +29,10 @@ make the phone board easy to look around.
    decorations are hidden from screen readers. The action panel has a "Where to?" list (rooms and
    places first, other squares folded away when there are many) and buttons for re-turnable
    tiles; tile rotation buttons have names.
-4. **Player shapes and patterned states.** Colour-blind-safe seat colours (Okabe–Ito) plus a
-   token shape per seat; target, selected and flipping states differ by outline or glyph, not
-   just colour.
+4. **Player shapes and patterned states.** Done: Okabe–Ito seat colours, a token shape per seat
+   (shield, circle, diamond, triangle) also shown in the top bar, setup and as a portrait badge.
+   A selected square gets a ✓, a flipping tile a dashed outline, a tile picked to re-turn a dotted
+   outline and ↻. Phones show only the guard under each room so labels don't overlap.
 5. **Phone camera.** Desktop and tablets keep the whole map on screen. On phones:
    - The camera moves to your token at the start of your turn, after you move, and when a card
      closes. No snap-back on a timer: it never pulls the view away while you are looking.
