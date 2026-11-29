@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ITEM_NAMES, candidateCombos, type Action, type NodeId, type PlayerView } from "@firetop/engine";
 import { ActionPanel, attackable } from "../ActionPanel.js";
 import { Board } from "../Board.js";
-import { CardPopup, Portrait, Vitals, cardsBetween, roomCard, sinceMyLastTurn, type CardData } from "../Cards.js";
+import { CardPopup, Portrait, Vitals, cardsBetween, gameOverCard, roomCard, sinceMyLastTurn, type CardData } from "../Cards.js";
 import { MazeTurned, describeNode, seatColor } from "../describe.js";
 import { PORTRAIT } from "../layout.js";
 import { useBoardFocus, useIsPhone } from "../useBoardFocus.js";
@@ -116,6 +116,17 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
     setSelectedTile(null);
   }, [game?.seq]);
   useBoardFocus(boardRef, view?.me?.pos ?? null, [zoomed, phone, game?.seq]);
+
+  // When someone wins, every player gets the game-over card (once per visit), not only the
+  // winner. A winner whose own move just popped up its Victory card doesn't get a second one.
+  const overShown = useRef(false);
+  useEffect(() => {
+    if (overShown.current || game?.status !== "finished" || !game.view) return;
+    const card = gameOverCard(game.view);
+    if (!card) return;
+    overShown.current = true;
+    setCards((c) => (c.some((x) => x.tone === "victory") ? c : [...c, card]));
+  }, [game]);
 
   const send = async (action: Action) => {
     if (!game?.view || busy) return;
