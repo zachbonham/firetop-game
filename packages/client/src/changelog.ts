@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-29",
+    title: "Safe exit from the lair",
+    items: [
+      "Leaving the lair now protects you until your next turn, so nobody can ambush you at the maze entrance and knock your keys out of you.",
+      "The attack button now says which key you will take if you win.",
+      "Games started under the old rules can't be continued.",
+    ],
+  },
+  {
+    date: "2026-11-29",
     title: "Quest log, Pack and Settings",
     items: [
       "Under your health bar, a line tells you what to do next (find more keys, cross the maze, beat the Warlock, open the chest).",

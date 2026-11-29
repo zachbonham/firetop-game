@@ -322,6 +322,18 @@ describe("the chest", () => {
   it("you can't roll while in the lair", () => {
     expect(applyAction(atChest([]), "p1", { type: "roll" }).ok).toBe(false);
   });
+  it("leaving the lair keeps your keys and protects you until your next turn", () => {
+    const start = patch(atChest([1, 2]), (x) => { x.players[1]!.pos = "maze"; });
+    let s = act(start, "p1", { type: "leaveLair" });
+    expect(s.players[0]!.pos).toBe("maze");
+    expect(s.players[0]!.keys).toEqual([1, 2]);
+    expect(s.players[0]!.protected).toBe(true);
+    // The player waiting at the maze entrance can't ambush them...
+    expect(applyAction(s, "p2", { type: "attack", target: "p1" }).ok).toBe(false);
+    // ...and the protection ends when their own turn comes round again.
+    s = act(s, "p2", { type: "rest" });
+    expect(s.players[0]!.protected).toBe(false);
+  });
 });
 
 describe("player vs player", () => {
@@ -339,6 +351,28 @@ describe("player vs player", () => {
     const s = act(sharing(), "p1", { type: "attack", target: "p2", stealKey: 5 });
     expect(s.players[0]!.keys).toEqual([5]);
     expect(s.players[1]!.keys).toEqual([]);
+  });
+  it("the winner takes the key they chose, not a random one", () => {
+    for (const want of [2, 5, 7]) {
+      const s0 = patch(sharing(), (x) => { x.players[1]!.keys = [2, 5, 7]; removeKey(x, 2); removeKey(x, 7); });
+      const s = act(s0, "p1", { type: "attack", target: "p2", stealKey: want });
+      expect(s.players[0]!.keys).toEqual([want]);
+      // (a loser who falls drops the rest of their keys, so only the winner is checked)
+    }
+  });
+  it("move & attack also takes the chosen key", () => {
+    for (const want of [2, 5, 7]) {
+      let s = patch(sharing(), (x) => {
+        x.players[0]!.pos = "entrance";
+        x.players[1]!.keys = [2, 5, 7];
+        removeKey(x, 2); removeKey(x, 7);
+      });
+      s = patch(s, (x) => { x.phase = "move"; x.pendingRoll = 1; });
+      const to = playerView(s, "p1").me!.moveOptions.find((o) => o.to !== "entrance")!.to;
+      s = patch(s, (x) => { x.players[1]!.pos = to; });
+      s = act(s, "p1", { type: "move", to, attack: "p2", stealKey: want });
+      expect(s.players[0]!.keys).toEqual([want]);
+    }
   });
   it("a protected player can't be attacked", () => {
     const s = patch(sharing(), (x) => { x.players[1]!.protected = true; });

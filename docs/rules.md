@@ -85,7 +85,8 @@ Fleeing costs 2 Stamina as you go (`fleeDamage`); if that takes you to 0 you are
 
 ## Player vs player
 Winner takes 1 key (attacker chooses which; a winning defender takes one at random). The loser
-is protected from attacks until their next turn. Keys held are public.
+is protected from attacks until their next turn. Keys held are public. A player who has just left
+the lair is protected the same way.
 
 ## Defeat (0 Stamina)
 Drop all keys where you fell (unless your Amulet of Return saves them; keys lost in the lair
@@ -114,7 +115,8 @@ the camp, once you have reached it — with half Stamina, and miss your next tur
 - Entering the lair starts a duel with the wizard (Skill 9, Stamina 12, tuned in rules v3), at full
   Stamina every time. Flee: back to the maze square. Lose: normal defeat.
 - While in the lair you can't roll: guess the chest, rest, or leave (back to the maze square,
-  wizard must be beaten again).
+  wizard must be beaten again). Leaving makes you protected from attacks until your next turn
+  (rules v6), so nobody can ambush you on the maze square as you come out.
 - Guess: choose 3 keys you hold. Right: you win. Wrong: everyone sees the keys and how many were
   correct; you lose 3 Stamina.
 

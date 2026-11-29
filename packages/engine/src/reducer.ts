@@ -98,7 +98,9 @@ function dispatch(s: GameState, rng: Rng, actor: Actor, a: Action): string | nul
       if (p.pos !== LAIR) return "not in the lair";
       p.pos = MAZE_SQUARE;
       p.wizardBeaten = false;
-      log(s, "leaveLair", `${p.name} left the lair.`, p.id);
+      // Nobody can ambush you on the doorstep: you're protected until your next turn (rules v6).
+      p.protected = true;
+      log(s, "leaveLair", `${p.name} left the lair (protected until their next turn).`, p.id);
       endTurn(s);
       return null;
     }
