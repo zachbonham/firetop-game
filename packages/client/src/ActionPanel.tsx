@@ -6,6 +6,7 @@ import {
 import { TileIcon } from "./Board.js";
 import { MazeTurned, describeNode, sideName, targetLabel } from "./describe.js";
 import { whereToOptions, type WhereToOption } from "./whereTo.js";
+import { usePrefs } from "./prefs.js";
 import "./where-to.css";
 
 interface Props {
@@ -96,7 +97,7 @@ export function ActionPanel(p: Props) {
     return (
       <div className="actions">
         <h3>You rolled {view.pendingRoll}</h3>
-        <p>Click a highlighted square or maze tile to move there, or pick one from the list.</p>
+        <p>Tap a highlighted square or maze tile to move there.</p>
         <WhereTo view={view} selected={p.selectedTo} onPick={p.onPickTarget} />
         {p.selectedTo && (
           <div className="choice">
@@ -192,8 +193,10 @@ export function ActionPanel(p: Props) {
 
 /** Keyboard and screen-reader alternative to clicking a highlighted square on the board. */
 function WhereTo({ view, selected, onPick }: { view: PlayerView; selected: NodeId | null; onPick: (id: NodeId) => void }) {
+  // Off by default (Settings → "Show the Where to? list"): the board itself works from the keyboard.
+  const [prefs] = usePrefs();
   const { places, more } = whereToOptions(view);
-  if (places.length === 0) return null;
+  if (!prefs.whereTo || places.length === 0) return null;
   const list = (opts: WhereToOption[]) => (
     <ul className="where-to-list">
       {opts.map((o) => (

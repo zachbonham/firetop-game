@@ -10,6 +10,10 @@ import { Board } from "./Board.js";
 import { PORTRAIT } from "./layout.js";
 import { useIsPhone } from "./useBoardFocus.js";
 import { CameraControls, useCamera } from "./camera.js";
+import { Pack } from "./Pack.js";
+import { QuestPanel } from "./Quest.js";
+import { nextObjective } from "./objectives.js";
+import { SettingsButton } from "./Settings.js";
 import { CardPopup, Portrait, Vitals, cardsBetween, roomCard, type CardData } from "./Cards.js";
 import { MazeTurned, describeNode, encounterLabel, seatColor } from "./describe.js";
 import { SeatMark } from "./SeatMark.js";
@@ -156,6 +160,7 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
           {state.pendingRoll !== null ? ` · rolled ${state.pendingRoll}` : ""}
         </span>
         <span className="spacer" />
+        <SettingsButton />
         <HelpButton label="?" />
         <button className="tools-toggle" onClick={() => setToolsOpen(!toolsOpen)} aria-expanded={toolsOpen}>☰ Tools</button>
         <div className={`tools${toolsOpen ? " open" : ""}`}>
@@ -232,10 +237,15 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
         <aside className={phone ? `side sheet${sheetOpen ? " open" : ""}` : "side"}>
           {phone && (
             <button className="sheet-handle" aria-expanded={sheetOpen} onClick={() => setSheetOpen(!sheetOpen)}>
-              {sheetOpen ? "▼ Back to the board" : "▲ Players, chest & log"}
+              {sheetOpen ? "▼ Back to the board" : "▲ Players, quest & pack"}
             </button>
           )}
-          {phone && !covered && viewer && <Vitals player={viewer} seat={view.players.indexOf(viewer)} />}
+          {!covered && viewer && (
+            <div className="hud">
+              <Vitals player={viewer} seat={view.players.indexOf(viewer)} />
+              {!finished && viewer.status === "active" && <p className="objective">{nextObjective(view)}</p>}
+            </div>
+          )}
           {!finished && actorView && (
             // The tile pickers must match the board: on phones the maze is drawn turned.
             <MazeTurned.Provider value={phone}>
@@ -256,7 +266,9 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
           )}
           {(!phone || sheetOpen) && <>
           {!covered && <Players state={state} view={view} god={god} isBot={isBot} onSettings={(id, settings) => apply(id, { type: "setSettings", settings })} />}
-          {!covered && <Guesses view={view} />}
+          {!covered && viewer && <QuestPanel view={view} />}
+          {!covered && viewer && <Pack view={view} onAction={actorView && actorView.viewerId === viewerId && !finished ? (a) => apply(current.id, a) : null} />}
+          {!covered && !viewer && <Guesses view={view} />}
           {god && <Secrets state={state} />}
           <Stats st={st} />
           {!covered && <Log state={state} view={view} god={god} />}

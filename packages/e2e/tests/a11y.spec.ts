@@ -21,6 +21,11 @@ async function expectNoViolations(page: Page) {
   expect(summary, "axe violations").toEqual([]);
 }
 
+// The "Where to?" list is off by default (Settings); turn it on so its markup is checked too.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("firetop.prefs", JSON.stringify({ whereTo: true })));
+});
+
 const SEATS = [
   { id: "p1", name: "Ann", archetype: "warrior", bot: false },
   { id: "p2", name: "Bo", archetype: "lucky", bot: true },
@@ -73,6 +78,18 @@ test.describe("online", () => {
 
     await roll.click();
     await expect(page.getByRole("heading", { name: "Where to?" })).toBeVisible();
+    await expectNoViolations(page);
+
+    // The Pack and Players tabs, then the Settings dialog
+    const handle = page.locator(".sheet-handle");
+    if (await handle.isVisible()) await handle.click(); // phones: the tabs live in the bottom sheet
+    await page.getByRole("tab", { name: "Pack" }).click();
+    await expect(page.getByRole("heading", { name: "Pack" })).toBeVisible();
+    await expectNoViolations(page);
+    await page.getByRole("tab", { name: "Players" }).click();
+    await expectNoViolations(page);
+    await page.getByRole("button", { name: "Settings" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
     await expectNoViolations(page);
   });
 });

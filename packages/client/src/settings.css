@@ -1,0 +1,103 @@
+/* Settings dialog and the display prefs it toggles (prefs.ts applyPrefs, docs/ui-system.md 5.4). */
+
+/* ---------- Dialog ---------- */
+.settings-toggle { min-width: var(--target-min); font-size: var(--text-lg); line-height: 1; padding: var(--space-1) var(--space-2); }
+.settings-overlay { justify-content: flex-start; }
+.settings { max-width: 560px; gap: var(--space-2); }
+.settings h2 { font-family: var(--font-display); }
+.settings-section { display: flex; flex-direction: column; gap: var(--space-1); border-top: 1px solid var(--color-border-subtle); padding-top: var(--space-2); }
+.settings-section h3 { margin: 0 0 var(--space-1); }
+.settings-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4);
+  min-height: var(--target-min); padding: var(--space-1) 0;
+}
+fieldset.settings-row { border: none; margin: 0; padding: var(--space-1) 0; min-width: 0; }
+.settings-radios { display: grid; grid-template-columns: 1fr auto; }
+.settings-radios legend { float: left; padding: 0; } /* float lets the legend sit in the grid */
+.settings-radios .settings-hint { grid-column: 1; }
+.settings-radios .settings-options { grid-column: 2; grid-row: 1 / span 2; }
+.settings-text { display: flex; flex-direction: column; flex: 1 1 16em; min-width: 0; }
+.settings-label { font-weight: 500; }
+.settings-hint { color: var(--color-text-muted); font-size: var(--text-sm); }
+
+.settings-options { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.settings-option {
+  display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer;
+  min-height: var(--target-min); min-width: var(--target-min); padding: 0 var(--space-2); box-sizing: border-box;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-raised);
+}
+.settings-option:has(input:checked) { border-color: var(--color-accent); color: var(--color-accent); font-weight: 600; }
+.settings-option input { margin: 0; accent-color: var(--color-accent); width: 1.1em; height: 1.1em; min-height: 0; }
+
+.settings-switch { display: inline-flex; align-items: center; gap: var(--space-2); min-width: calc(var(--target-min) * 2); }
+.settings-switch-track {
+  position: relative; display: inline-block; width: 2.6em; height: 1.4em; border-radius: 1em;
+  border: 2px solid var(--color-border); background: var(--color-bg); box-sizing: border-box;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.settings-switch-thumb {
+  position: absolute; top: 50%; left: 0.15em; width: 0.9em; height: 0.9em; border-radius: 50%;
+  background: var(--color-text-muted); transform: translateY(-50%);
+  transition: left var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.settings-switch[aria-checked="true"] .settings-switch-track { background: var(--color-accent); border-color: var(--color-accent); }
+.settings-switch[aria-checked="true"] .settings-switch-thumb { left: calc(100% - 1.05em); background: var(--color-on-accent); }
+.settings-switch-state { min-width: 2em; text-align: left; }
+
+.settings-stepper { display: inline-flex; align-items: center; gap: var(--space-1); }
+.settings-stepper button { min-width: var(--target-min); font-size: var(--text-lg); line-height: 1; }
+.settings-stepper button[aria-disabled="true"] { color: var(--color-text-disabled); border-color: var(--color-border-subtle); cursor: default; }
+.settings-value { min-width: 3.5em; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.settings-done { align-self: center; margin-top: var(--space-3); min-width: 8em; }
+
+/* ---------- High-contrast board ----------
+   Flat fills (floor #000, squares #3a3a3a, corridors #d0c8b8), no stone textures or
+   hand-drawn filter, 3-4px outlines, white labels on black halos. Targets stay gold. */
+.hc-board .board { background: #000; }
+.hc-board .rough { filter: none !important; }
+.hc-board .mountain { display: none; }
+.hc-board .chamber { fill: #3a3a3a; stroke: #ffffff; stroke-width: 4; }
+.hc-board .chamber-floor { display: none; }
+.hc-board .room.cleared .chamber { fill: #262626; stroke: #bdbdbd; }
+.hc-board .corridor { stroke: #d0c8b8; stroke-width: 10; }
+.hc-board .corridor.exit { stroke: #c4b0ff; stroke-width: 5; stroke-dasharray: 3 5; }
+.hc-board .sq { fill: #3a3a3a; stroke: #d0c8b8; stroke-width: 3; }
+.hc-board .sq.path { fill: #4a4a4a; }
+.hc-board .sq.big { fill: #2e2e3e; stroke: #ffffff; stroke-width: 4; }
+.hc-board .sq.target, .hc-board .sq.big.target { fill: #000; stroke: var(--color-accent); stroke-width: 5; }
+.hc-board .sq.selected { fill: var(--color-accent); stroke: #ffffff; stroke-width: 4; }
+.hc-board .maze-frame { fill: #000; stroke: #c4b0ff; stroke-width: 3; }
+.hc-board .tile { fill: #3a3a3a; stroke: #d0c8b8; stroke-width: 3; }
+.hc-board .tile.facedown { fill: #20203a; stroke: #c4b0ff; stroke-width: 3; }
+.hc-board .tile.target { stroke: var(--color-accent); stroke-width: 5; }
+.hc-board .tile.flipping { stroke: var(--color-maze); stroke-width: 4; }
+.hc-board .tile.selected { stroke: #ffffff; stroke-width: 4; }
+.hc-board .tile-paths .carve-edge { stroke: #d0c8b8; fill: #d0c8b8; }
+.hc-board .tile-paths .carve { stroke: #000; fill: #000; }
+.hc-board .rune { display: none; }
+.hc-board .plaque rect { fill: #000; stroke: #ffffff; stroke-width: 2; }
+.hc-board .plaque text,
+.hc-board .room-enc,
+.hc-board .big-label { fill: #ffffff; stroke: #000; stroke-width: 4px; paint-order: stroke; }
+.hc-board .room-enc.secret { fill: #d9ccf5; }
+.hc-board .room.cleared .room-enc { fill: #d0d0d0; }
+.hc-board .token path { stroke: #000; stroke-width: 2.5; }
+/* Keyboard focus ring on the board stays white but thicker than the outlines above */
+.hc-board .board [data-focus]:focus-visible > .sq,
+.hc-board .board [data-focus]:focus-visible > rect.tile,
+.hc-board .board [data-focus]:focus-visible > .chamber { stroke: #ffffff; stroke-width: 6; }
+
+/* ---------- Reduce motion: On ---------- */
+:root.reduce-motion { --dur-instant: 0ms; --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; }
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}
+
+/* ---------- Reduce motion: Off ----------
+   Beats the prefers-reduced-motion defaults: restores the tokens (tokens.css) and the card
+   entrance animations (styles.css). JS that checks motion should call prefersReducedMotion(). */
+@media (prefers-reduced-motion: reduce) {
+  :root.allow-motion { --dur-instant: 80ms; --dur-fast: 150ms; --dur-base: 240ms; --dur-slow: 400ms; }
+  .allow-motion .card-overlay { animation: fade-in 120ms ease-out; }
+  .allow-motion .card-face { animation: card-in 180ms ease-out; }
+}

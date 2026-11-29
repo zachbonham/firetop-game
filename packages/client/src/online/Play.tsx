@@ -1,7 +1,7 @@
 import { Announcer } from "../Announcer.js";
 import { HelpButton } from "../Help.js";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ITEM_NAMES, candidateCombos, type Action, type NodeId, type PlayerView } from "@firetop/engine";
+import { ITEM_NAMES, type Action, type NodeId } from "@firetop/engine";
 import { ActionPanel, attackable } from "../ActionPanel.js";
 import { Board } from "../Board.js";
 import { CardPopup, Portrait, Vitals, cardsBetween, gameOverCard, roomCard, sinceMyLastTurn, type CardData } from "../Cards.js";
@@ -10,6 +10,11 @@ import { SeatMark } from "../SeatMark.js";
 import { PORTRAIT } from "../layout.js";
 import { useIsPhone } from "../useBoardFocus.js";
 import { CameraControls, useCamera } from "../camera.js";
+import { Pack } from "../Pack.js";
+import { QuestPanel } from "../Quest.js";
+import { nextObjective } from "../objectives.js";
+import { SettingsButton } from "../Settings.js";
+import { Tabs } from "../Tabs.js";
 import { ApiError, api, type GameResponse, type StartedGame } from "./api.js";
 import { WaitingRoom } from "./WaitingRoom.js";
 import { parsePlayUrl, saveSeat, seatFor, timeLeft } from "./tokens.js";
@@ -197,13 +202,26 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
       <p className="hint">This page updates by itself. You can close it and come back with the same link.</p>
     </div>
   ) : null;
-  const details = (
-    <>
-      <Players game={game as StartedGame} onSettings={(settings) => void send({ type: "setSettings", settings })} />
-      <Chest view={view} />
-      <Log view={view} />
-    </>
+  // HUD: your health, stats and keys, and what to do next. Always in view (top of the sheet on phones).
+  const hud = (
+    <div className="hud">
+      <Vitals player={me} seat={view.players.indexOf(me)} />
+      {game.status === "active" && me.status === "active" && <p className="objective">{nextObjective(view)}</p>}
+    </div>
   );
+  const details = (
+    <Tabs
+      label="Game details"
+      tabs={[
+        { id: "quest", title: "Quest", ...(news ? { badge: news } : {}), panel: <QuestPanel view={view} /> },
+        { id: "pack", title: "Pack", panel: <Pack view={view} onAction={myTurn ? (a: Action) => void send(a) : null} /> },
+        { id: "players", title: "Players", panel: <Players game={game as StartedGame} /> },
+      ]}
+    />
+  );
+  const gameplay = view.me && me.status === "active" && game.status === "active"
+    ? { settings: view.me.settings, onChange: (settings: Partial<typeof view.me.settings>) => void send({ type: "setSettings", settings }) }
+    : undefined;
 
   return (
     <div className={`game online${phone ? " shell" : ""}`}>
@@ -220,6 +238,7 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
         {offline && <span className="error">offline, retrying…</span>}
         {busy && <span className="hint">sending…</span>}
         <span className="hint">You are <b>{me.name}</b></span>
+        <SettingsButton {...(gameplay ? { gameplay } : {})} />
         <HelpButton label="?" />
       </header>
 
@@ -251,20 +270,15 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
         {phone ? (
           <aside className={`side sheet${sheetOpen ? " open" : ""}`}>
             <button className="sheet-handle" aria-expanded={sheetOpen} onClick={() => setSheetOpen(!sheetOpen)}>
-              {sheetOpen ? "▼ Back to the board" : `▲ Players, chest & log${news ? ` · ${news} new` : ""}`}
+              {sheetOpen ? "▼ Back to the board" : `▲ Quest, pack & players${news ? ` · ${news} new` : ""}`}
             </button>
-            <Vitals player={me} seat={view.players.indexOf(me)} />
+            {hud}
             {actions}
-            {sheetOpen && (
-              <>
-                {game.status === "active" && <Recent view={view} myTurn={myTurn} />}
-                {details}
-              </>
-            )}
+            {sheetOpen && details}
           </aside>
         ) : (
           <aside className="side">
-            {game.status === "active" && <Recent view={view} myTurn={myTurn} />}
+            {hud}
             {actions}
             {details}
           </aside>
@@ -274,7 +288,7 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
   );
 }
 
-function Players({ game, onSettings }: { game: StartedGame; onSettings: (s: { fleeBelow?: number; autoLuck?: boolean }) => void }) {
+function Players({ game }: { game: StartedGame }) {
   const view = game.view;
   return (
     <section className="panel">
@@ -301,71 +315,9 @@ function Players({ game, onSettings }: { game: StartedGame; onSettings: (s: { fl
               {p.skipNextTurn && <span>skips next turn</span>}
               {p.status === "removed" && <span>left the game</span>}
             </div>
-            {mine && view.me && p.status === "active" && game.status === "active" && (
-              <div className="settings">
-                <label title="Flee a fight automatically once your Stamina drops below this (0 = never)">
-                  flee below{" "}
-                  <input type="number" min={0} value={view.me.settings.fleeBelow} onChange={(e) => onSettings({ fleeBelow: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} />
-                </label>
-                <label title="Spend Luck to reroll a combat round you're losing">
-                  <input type="checkbox" checked={view.me.settings.autoLuck} onChange={(e) => onSettings({ autoLuck: e.target.checked })} /> auto-luck
-                </label>
-              </div>
-            )}
           </div>
         );
       })}
-    </section>
-  );
-}
-
-function Chest({ view }: { view: PlayerView }) {
-  const candidates = candidateCombos(view.config.keyCount, view.config.comboSize, view.guesses);
-  return (
-    <section className="panel">
-      <h3>Chest</h3>
-      {view.guesses.length === 0 ? <p>No guesses yet.</p> : (
-        <ul>
-          {view.guesses.map((g, i) => (
-            <li key={i}>{view.players.find((p) => p.id === g.playerId)?.name}: {g.keys.join(", ")} → {g.correct} correct</li>
-          ))}
-        </ul>
-      )}
-      <p>
-        {candidates.length} combination{candidates.length === 1 ? "" : "s"} still possible
-        {candidates.length <= 8 ? `: ${candidates.map((c) => c.join("-")).join(", ")}` : ""}.
-      </p>
-    </section>
-  );
-}
-
-/** Other players' moves since your last turn, so they don't need a popup each. */
-function Recent({ view, myTurn }: { view: PlayerView; myTurn: boolean }) {
-  const events = sinceMyLastTurn(view);
-  if (events.length === 0) return null;
-  const shown = events.slice(-12);
-  return (
-    <section className="panel log recent">
-      <h3>{myTurn ? "Since your last turn" : "Since your turn"}</h3>
-      <ol>
-        {shown.map((e, i) => (
-          <li key={i} className={e.privateTo ? "private" : ""}><small>t{e.turn}</small> {e.text}</li>
-        ))}
-      </ol>
-      {events.length > shown.length && <p className="hint">{events.length - shown.length} earlier in the log below.</p>}
-    </section>
-  );
-}
-
-function Log({ view }: { view: PlayerView }) {
-  return (
-    <section className="panel log">
-      <h3>Log</h3>
-      <ol>
-        {view.log.slice(-200).reverse().map((e, i) => (
-          <li key={i} className={e.privateTo ? "private" : ""}><small>t{e.turn}</small> {e.text}</li>
-        ))}
-      </ol>
     </section>
   );
 }

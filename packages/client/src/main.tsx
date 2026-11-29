@@ -4,8 +4,10 @@ import { App } from "./App.js";
 import { Join } from "./online/Join.js";
 import { Lobby } from "./online/Lobby.js";
 import { Play } from "./online/Play.js";
+import { applyPrefs, loadPrefs } from "./prefs.js";
 import "./theme/tokens.css";
 import "./styles.css";
+import "./settings.css";
 
 /**
  * Routes (no router library: there are only a few pages):
@@ -31,6 +33,9 @@ function Root() {
   }
   return <App />;
 }
+
+// Text size, high contrast and motion apply before the first paint.
+applyPrefs(loadPrefs());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

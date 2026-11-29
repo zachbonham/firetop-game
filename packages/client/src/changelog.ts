@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-29",
+    title: "Quest log, Pack and Settings",
+    items: [
+      "Under your health bar, a line tells you what to do next (find more keys, cross the maze, beat the Warlock, open the chest).",
+      "Your details are now in three tabs: Quest (your goals, what you know about each room, the Warlock's chest and the game log with filters), Pack (your keys and items, what each does, and a Use button when you can use it) and Players.",
+      "New Settings (⚙): Luck and fleeing in fights (moved from the player list), text size, a high-contrast board, reduce motion, keyboard shortcuts, and whether to show the \"Where to?\" list (now off by default).",
+    ],
+  },
+  {
+    date: "2026-11-29",
     title: "Easier to read and tap",
     items: [
       "Bigger text throughout, including room names on the board.",
