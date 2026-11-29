@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-29",
+    title: "Fixed: tapping a square under a room's name",
+    items: [
+      "On the wide board, a square right under a room's label (like the path from R6 towards the camp) opened that room's card instead of moving you there. Thanks for the report!",
+    ],
+  },
+  {
+    date: "2026-11-29",
     title: "Report a problem",
     items: [
       "Something looks wrong in a game? Press ⚑ at the top of the game page and say what happened. The report is saved with the game as it was, so it can be replayed move by move to find the cause.",

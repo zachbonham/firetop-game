@@ -10,6 +10,8 @@ const engineSrc = fileURLToPath(new URL("../engine/src/index.ts", import.meta.ur
 const autosaveDir = fileURLToPath(new URL("../../playtests/autosave/", import.meta.url));
 
 function gitCommit(): string {
+  // The Docker build has no .git; the deploy workflow passes the commit in.
+  if (process.env.FIRETOP_VERSION) return process.env.FIRETOP_VERSION;
   try {
     const sha = execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim();
     const dirty = execSync("git status --porcelain", { encoding: "utf8" }).trim() ? "-dirty" : "";

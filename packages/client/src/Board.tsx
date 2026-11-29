@@ -312,6 +312,16 @@ export function Board(p: Props) {
       <rect x={MAZE_ORIGIN.x - 6} y={MAZE_ORIGIN.y - 6} width={mazeW + 12} height={mazeW + 12} rx={8} className="maze-frame rough" aria-hidden="true" />
       {squares}
       <g className="maze">{tiles}</g>
+      {/* Path squares are drawn under the rooms so room names stay readable, but a square you can
+          move to must never lose a click to a room's label or emblem drawn over it: give each target
+          path square a click area above everything else. (The square itself stays the keyboard target.) */}
+      <g className="hit-layer" aria-hidden="true">
+        {[...p.moveTargets].filter((id) => id.startsWith("p:")).map((id) => {
+          const pt = POSITIONS.get(id);
+          if (!pt) return null;
+          return <circle key={id} data-hit={id} cx={pt.x} cy={pt.y} r={L.portrait ? 17 : 14} fill="transparent" className="clickable" onClick={() => p.onNodeClick(id)} />;
+        })}
+      </g>
       <g aria-hidden="true">
       {Object.entries(dropped).map(([node, keys]) => {
         const pt = positionOf(node);
