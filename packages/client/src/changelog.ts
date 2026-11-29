@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-29",
+    title: "Smaller headings on phones",
+    items: [
+      "On phones, titles and headings are a size smaller and \"What's new\" is more compact: the latest three changes show first, with a button for older ones. Text size in Settings still makes everything bigger.",
+    ],
+  },
+  {
+    date: "2026-11-29",
     title: "Who goes first is drawn at random",
     items: [
       "New online games draw the first player at random instead of always starting with whoever made the game. Turns then go round in seat order from them, and the log says who was drawn.",

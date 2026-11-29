@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DEFAULT_CONFIG as C } from "@firetop/engine";
 import { ABILITY, ARCHS, heroStats } from "./online/heroes.js";
 import { CHANGELOG } from "./changelog.js";
@@ -40,16 +40,28 @@ export function HelpPopup({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The changelog (changelog.ts), newest first. */
+/** How many changelog entries show before "Show older". */
+const NEWS_SHOWN = 3;
+
+/** The changelog (changelog.ts), newest first: the latest few, the rest behind a button. */
 function WhatsNew() {
+  const [all, setAll] = useState(false);
+  const shown = all ? CHANGELOG : CHANGELOG.slice(0, NEWS_SHOWN);
+  const older = CHANGELOG.length - shown.length;
+  // The button goes away when pressed, so keyboard focus moves to the first older entry.
+  const firstOlder = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (all) firstOlder.current?.focus(); }, [all]);
   return (
     <>
-      {CHANGELOG.map((e) => (
+      {shown.map((e, i) => (
         <section key={`${e.date} ${e.title}`} className="help-news">
-          <h3>{e.title} <time dateTime={e.date}>{formatDate(e.date)}</time></h3>
+          <h3 ref={i === NEWS_SHOWN ? firstOlder : undefined} tabIndex={i === NEWS_SHOWN ? -1 : undefined}>{e.title} <time dateTime={e.date}>{formatDate(e.date)}</time></h3>
           <ul>{e.items.map((t) => <li key={t}>{t}</li>)}</ul>
         </section>
       ))}
+      {older > 0 && (
+        <button className="help-older" onClick={() => setAll(true)}>Show {older} older</button>
+      )}
     </>
   );
 }
