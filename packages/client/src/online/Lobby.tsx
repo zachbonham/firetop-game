@@ -70,7 +70,7 @@ export function Lobby() {
           <tbody>
             {seats.map((s, i) => (
               <tr key={i}>
-                <td>{s.kind === "invite" ? <span className="portrait open-seat" style={{ width: 28, height: 28, borderColor: seatColor(i) }}>?</span> : <Portrait archetype={s.archetype} color={seatColor(i)} size={28} />}</td>
+                <td>{s.kind === "invite" ? <span className="portrait open-seat" style={{ width: 28, height: 28, borderColor: seatColor(i) }}>?</span> : <Portrait archetype={s.archetype} seat={i} size={28} />}</td>
                 <td>
                   {s.kind === "you" ? <b>You</b> : (
                     <select aria-label="Played by" value={s.kind} onChange={(e) => setSeat(i, { kind: e.target.value as SeatForm["kind"] })}>

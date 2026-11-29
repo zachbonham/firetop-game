@@ -5,7 +5,8 @@ import { ITEM_NAMES, candidateCombos, type Action, type NodeId, type PlayerView 
 import { ActionPanel, attackable } from "../ActionPanel.js";
 import { Board } from "../Board.js";
 import { CardPopup, Portrait, Vitals, cardsBetween, gameOverCard, roomCard, sinceMyLastTurn, type CardData } from "../Cards.js";
-import { MazeTurned, describeNode, seatColor } from "../describe.js";
+import { MazeTurned, describeNode } from "../describe.js";
+import { SeatMark } from "../SeatMark.js";
 import { PORTRAIT } from "../layout.js";
 import { useBoardFocus, useIsPhone } from "../useBoardFocus.js";
 import { ApiError, api, type GameResponse, type StartedGame } from "./api.js";
@@ -203,7 +204,7 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
         <b>Turn {view.turn}</b>
         {game.status === "active" && current && (
           <span>
-            <span className="swatch" style={{ background: seatColor(currentIdx) }} /> {myTurn ? <b>Your turn</b> : <>{current.name}'s turn</>}
+            <SeatMark seat={currentIdx} /> {myTurn ? <b>Your turn</b> : <>{current.name}'s turn</>}
             {game.deadline && <span className="hint"> · times out {timeLeft(game.deadline, now)}</span>}
           </span>
         )}
@@ -243,7 +244,7 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
             <button className="sheet-handle" aria-expanded={sheetOpen} onClick={() => setSheetOpen(!sheetOpen)}>
               {sheetOpen ? "▼ Back to the board" : `▲ Players, chest & log${news ? ` · ${news} new` : ""}`}
             </button>
-            <Vitals player={me} color={seatColor(view.players.indexOf(me))} />
+            <Vitals player={me} seat={view.players.indexOf(me)} />
             {actions}
             {sheetOpen && (
               <>
@@ -275,7 +276,7 @@ function Players({ game, onSettings }: { game: StartedGame; onSettings: (s: { fl
         return (
           <div key={p.id} className={`player${p.id === view.currentPlayerId ? " current" : ""}${p.status !== "active" ? " removed" : ""}`}>
             <div>
-              <Portrait archetype={p.archetype} color={seatColor(i)} /> <b>{p.name}</b> <small>{p.archetype}{bot ? " · bot" : ""}{mine ? " · you" : ""}</small>
+              <Portrait archetype={p.archetype} seat={i} /> <b>{p.name}</b> <small>{p.archetype}{bot ? " · bot" : ""}{mine ? " · you" : ""}</small>
             </div>
             <div className="stats-line">
               Skill {p.skill} · Stamina <meter min={0} max={p.maxStamina} value={p.stamina} /> {p.stamina}/{p.maxStamina} · Luck {p.luck}

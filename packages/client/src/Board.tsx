@@ -4,8 +4,9 @@ import {
 } from "@firetop/engine";
 import { EDGES, LANDSCAPE, type BoardLayout } from "./layout.js";
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { MazeTurned, describeNode, encounterLabel, seatColor, targetLabel } from "./describe.js";
+import { MazeTurned, describeNode, encounterLabel, seatColor, seatShape, targetLabel } from "./describe.js";
 import { Icon, type IconName } from "./art/icons.js";
+import { seatShapePath, seatTextDy } from "./SeatMark.js";
 
 interface Props {
   /**
@@ -169,6 +170,9 @@ export function Board(p: Props) {
       secret = true;
     }
     const label = enc ? `${secret && !god ? "📜 " : ""}${encounterLabel(enc)}` : "";
+    // The narrow portrait board has no room for the loot under a room: its emblem shows it, and
+    // the card and the spoken name have it in full.
+    const shown = L.portrait ? label.split(" · ")[0]! : label;
     const clickable = !!p.onRoomClick && !!enc;
     // Portrait: paths leave a room from its top right, so the name sits top left.
     const plaqueX = L.portrait ? x0 + 17 : c.x;
@@ -196,7 +200,7 @@ export function Board(p: Props) {
           {cleared && <text x={0} y={23} className="cleared-mark">✓</text>}
         </g>
         <text x={c.x} y={c.y + 36} className={`room-enc${secret ? " secret" : ""}`}>
-          {label}
+          {shown}
           <title>{enc ? describeForTitle(enc) : "Nobody has entered this room yet."}</title>
         </text>
       </g>
@@ -228,6 +232,7 @@ export function Board(p: Props) {
         ) : (
           <rect x={pt.x - 9} y={pt.y - 9} width={18} height={18} rx={4} className={cls} />
         )}
+        {p.selected === id && <text x={pt.x} y={pt.y + (big ? -12 : 4)} className="state-glyph">✓</text>}
         <title>{id}</title>
       </g>
     );
@@ -260,7 +265,8 @@ export function Board(p: Props) {
       tiles.push(
         <g key={key} onClick={() => (target ? p.onNodeClick(id) : p.onTileClick(r, c))} className="clickable" data-node={id} {...a11y}>
           <rect x={x + 1} y={y + 1} width={TILE - 2} height={TILE - 2} rx={3} className={cls} />
-          {facedown && !god && <Rune cx={x + TILE / 2} cy={y + TILE / 2} />}
+          {facedown && !god && !flipping && <Rune cx={x + TILE / 2} cy={y + TILE / 2} />}
+          {p.selectedTile === key && <text x={x + TILE - 9} y={y + 13} className="state-glyph">↻</text>}
           {showType && (
             <TilePaths cx={x + TILE / 2} cy={y + TILE / 2} size={TILE} mask={openings(showType, rot ?? 0)} ghost={rot === undefined} />
           )}
@@ -319,13 +325,13 @@ export function Board(p: Props) {
         const pt = positionOf(node);
         if (!pt) return null;
         return list.map((pl, i) => (
-          <Token key={pl.id} x={pt.x + (i - (list.length - 1) / 2) * 15} y={pt.y - (isMazeTile(node) ? 0 : 3)} idx={pl.idx} name={pl.name} current={pl.id === currentId} />
+          <Token key={pl.id} x={pt.x + (i - (list.length - 1) / 2) * 19} y={pt.y - (isMazeTile(node) ? 0 : 3)} idx={pl.idx} name={pl.name} current={pl.id === currentId} />
         ));
       })}
       {hidden.map((pl, i) => (
-        <Token key={pl.id} x={HIDDEN.x + i * 18} y={HIDDEN.y} idx={pl.idx} name={pl.name} current={pl.id === currentId} />
+        <Token key={pl.id} x={HIDDEN.x + i * 21} y={HIDDEN.y} idx={pl.idx} name={pl.name} current={pl.id === currentId} />
       ))}
-      {hidden.length > 0 && <text x={HIDDEN.x + hidden.length * 18} y={HIDDEN.y + 4} className="hint">in the maze (position hidden)</text>}
+      {hidden.length > 0 && <text x={HIDDEN.x + hidden.length * 21} y={HIDDEN.y + 4} className="hint">in the maze (position hidden)</text>}
       </g>
     </svg>
     </MazeTurned.Provider>
@@ -382,12 +388,14 @@ function Rune({ cx, cy }: { cx: number; cy: number }) {
   return <path d={`M${cx} ${cy - 7}l6 7l-6 7l-6 -7z M${cx} ${cy - 3}v6`} className="rune" pointerEvents="none" />;
 }
 
+/** A player's token: their seat's shape in their seat's colour, with their initial. */
 function Token({ x, y, idx, name, current }: { x: number; y: number; idx: number; name: string; current: boolean }) {
+  const shape = seatShape(idx);
   return (
     <g className={`token${current ? " current" : ""}`} pointerEvents="none">
-      {current && <circle cx={x} cy={y + 2} r={12} className="token-glow" />}
-      <path d={`M${x - 7} ${y + 9} q0 -8 4 -9 a5.5 5.5 0 1 1 6 0 q4 1 4 9 z`} fill={seatColor(idx)} />
-      <text x={x} y={y + 1}>{name.slice(0, 1).toUpperCase()}</text>
+      {current && <circle cx={x} cy={y} r={14} className="token-glow" />}
+      <path d={seatShapePath(shape, x, y)} fill={seatColor(idx)} />
+      <text x={x} y={y + seatTextDy(shape)}>{name.slice(0, 1).toUpperCase()}</text>
     </g>
   );
 }

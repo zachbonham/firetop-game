@@ -88,7 +88,7 @@ export function WaitingRoom({ game, token, onUpdate }: { game: GameResponse; tok
         <ul className="waiting-seats">
           {game.seats.map((s, i) => (
             <li key={s.playerId} className={s.open ? "open" : ""}>
-              {s.archetype ? <Portrait archetype={s.archetype} color={seatColor(i)} size={32} /> : <span className="portrait open-seat" style={{ width: 32, height: 32, borderColor: seatColor(i) }}>?</span>}
+              {s.archetype ? <Portrait archetype={s.archetype} seat={i} size={32} /> : <span className="portrait open-seat" style={{ width: 32, height: 32, borderColor: seatColor(i) }}>?</span>}
               {s.open ? <span className="hint">{s.playerId === game.playerId ? "your seat: pick a name and hero above" : "waiting for someone to join…"}</span> : (
                 <span>
                   <b>{s.name}</b> <small>{s.archetype}{s.bot ? " · bot" : ""}{s === hostSeat ? " · created the game" : ""}</small>
