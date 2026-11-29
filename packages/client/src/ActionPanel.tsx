@@ -4,11 +4,15 @@ import {
   type Action, type NodeId, type PlayerView, type PublicPlayer,
 } from "@firetop/engine";
 import { TileIcon } from "./Board.js";
-import { MazeTurned, describeNode, sideName } from "./describe.js";
+import { MazeTurned, describeNode, sideName, targetLabel } from "./describe.js";
+import { whereToOptions, type WhereToOption } from "./whereTo.js";
+import "./where-to.css";
 
 interface Props {
   view: PlayerView;
   onAction: (a: Action) => void;
+  /** Same as clicking that square or tile on the board (moves, or selects it when there's someone to attack). */
+  onPickTarget: (id: NodeId) => void;
   /** Local test board only: let the scripted bot pick this step. */
   onBotTurn?: () => void;
   selectedTo: NodeId | null;
@@ -73,8 +77,10 @@ export function ActionPanel(p: Props) {
         <div className="rotations">
           {[0, 1, 2, 3].map((r) => {
             const ok = (openings(f.type, r) & f.entrySide) !== 0;
+            const opens = describeOpenings(openings(f.type, r), turned);
+            const name = ok ? `Turn to open ${opens}` : `Opens ${opens}: not allowed, it must open to the ${sideName(f.entrySide, turned)}`;
             return (
-              <button key={r} disabled={!ok} onClick={() => p.onAction({ type: "orientTile", rotation: r })} title={`rotation ${r}`}>
+              <button key={r} disabled={!ok} onClick={() => p.onAction({ type: "orientTile", rotation: r })} title={name} aria-label={name}>
                 <TileIcon type={f.type} rotation={r} entrySide={f.entrySide} />
               </button>
             );
@@ -90,7 +96,8 @@ export function ActionPanel(p: Props) {
     return (
       <div className="actions">
         <h3>You rolled {view.pendingRoll}</h3>
-        <p>Click a highlighted square or maze tile to move there.</p>
+        <p>Click a highlighted square or maze tile to move there, or pick one from the list.</p>
+        <WhereTo view={view} selected={p.selectedTo} onPick={p.onPickTarget} />
         {p.selectedTo && (
           <div className="choice">
             <p>Move to {describeNode(p.selectedTo)}:</p>
@@ -138,19 +145,33 @@ export function ActionPanel(p: Props) {
           {hint && <MazeHintBox hint={hint} view={view} onShow={p.setSelectedTile} />}
           {turnable.length > 0 && (
             <div className="choice">
-              <p>
-                Or re-turn a maze tile (costs your turn): click one of your revealed tiles{" "}
-                {turnable.map((t) => `${t.row},${t.col}`).join(" / ")}.
+              <p id="return-tiles">
+                Or re-turn a maze tile (costs your turn): click one of your revealed tiles on the board, or pick it here.
               </p>
+              <div className="row" role="group" aria-labelledby="return-tiles">
+                {turnable.map((t) => {
+                  const key = `${t.row}:${t.col}`;
+                  return (
+                    <button key={key} aria-pressed={p.selectedTile === key} title={targetLabel(view, `m:${key}`)} onClick={() => p.setSelectedTile(key)}>
+                      Tile {t.row},{t.col}
+                    </button>
+                  );
+                })}
+              </div>
               {selTile && selTurnable && (
-                <div className="rotations">
+                <div className="rotations" role="group" aria-label={`Turn tile ${selTile.row},${selTile.col}`}>
                   {[0, 1, 2, 3].map((r) => {
                     const cuts = !keepsWayBack(view, selTile.row, selTile.col, r);
+                    const opens = describeOpenings(openings(selTile.type, r), turned);
+                    const name = r === selTile.rotation
+                      ? `Opens ${opens} (as it is now)`
+                      : cuts ? `Opens ${opens}: not allowed, it would cut you off from the maze entrance` : `Turn to open ${opens}`;
                     return (
                       <button
                         key={r}
                         disabled={r === selTile.rotation || cuts}
-                        title={cuts ? "This would cut you off from the maze entrance" : `Opens ${describeOpenings(openings(selTile.type, r), turned)}`}
+                        aria-label={name}
+                        title={name}
                         onClick={() => p.onAction({ type: "rotateTile", row: selTile.row, col: selTile.col, rotation: r })}
                       >
                         <TileIcon type={selTile.type} rotation={r} />
@@ -166,6 +187,33 @@ export function ActionPanel(p: Props) {
       <ItemActions view={view} onAction={p.onAction} />
       <BotButton {...p} />
     </div>
+  );
+}
+
+/** Keyboard and screen-reader alternative to clicking a highlighted square on the board. */
+function WhereTo({ view, selected, onPick }: { view: PlayerView; selected: NodeId | null; onPick: (id: NodeId) => void }) {
+  const { places, more } = whereToOptions(view);
+  if (places.length === 0) return null;
+  const list = (opts: WhereToOption[]) => (
+    <ul className="where-to-list">
+      {opts.map((o) => (
+        <li key={o.to}>
+          <button aria-pressed={selected === o.to} onClick={() => onPick(o.to)}>{o.label}</button>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <section className="where-to" aria-labelledby="where-to-heading">
+      <h4 id="where-to-heading">Where to?</h4>
+      {list(places)}
+      {more.length > 0 && (
+        <details open={more.some((o) => o.to === selected) || undefined}>
+          <summary>More squares ({more.length})</summary>
+          {list(more)}
+        </details>
+      )}
+    </section>
   );
 }
 

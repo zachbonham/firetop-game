@@ -10,7 +10,7 @@
 | M5 | Board art (SVG map, maze tiles, card popups), phone layout | Done (art slots for hand-made art: docs/art.md) |
 | M5b | Online client: lobby with invite links, play page over the server API | Done |
 | M6 | Deploy to Fly.io (one machine, persistent disk, Litestream backups), playtest | Deployed: every merge to main ships (docs/deploy.md). Playtesting continues alongside M7. |
-| M7 | Accessible board and phone camera | In progress (steps 1 and 2 done) |
+| M7 | Accessible board and phone camera | In progress (steps 1 to 3 done) |
 | M8 | HUD, Pack, Quest log, Settings | Not started |
 | M9 | Onboarding: practice game and first-game tips | Not started |
 
@@ -24,8 +24,11 @@ make the phone board easy to look around.
    inside and give it back; Enter no longer closes a card. A polite live region reads out new log
    lines and "Your turn". (While a card is open the page behind it is inert, so news that lands
    then isn't read until the next change; the card itself is read.)
-3. **Keyboard and screen-reader board.** Legal targets are focusable buttons with names
-   (roving tabindex, arrow keys); a "Where to?" list in the action panel offers the same choices.
+3. **Keyboard and screen-reader board.** Done: move targets and rooms with a card are named
+   buttons on the board, one tab stop, arrow keys move by position, Enter picks, white focus ring;
+   decorations are hidden from screen readers. The action panel has a "Where to?" list (rooms and
+   places first, other squares folded away when there are many) and buttons for re-turnable
+   tiles; tile rotation buttons have names.
 4. **Player shapes and patterned states.** Colour-blind-safe seat colours (Okabe–Ito) plus a
    token shape per seat; target, selected and flipping states differ by outline or glyph, not
    just colour.

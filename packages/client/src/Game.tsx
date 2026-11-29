@@ -233,6 +233,7 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
               <ActionPanel
                 view={actorView}
                 onAction={(a) => apply(current.id, a)}
+                onPickTarget={onNodeClick}
                 onBotTurn={botStep}
                 selectedTo={selectedTo}
                 setSelectedTo={setSelectedTo}

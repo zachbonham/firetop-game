@@ -1,0 +1,8 @@
+/* "Where to?" list in the move phase and the re-turn tile picker (ActionPanel.tsx). */
+.where-to h4 { margin: var(--space-2) 0 var(--space-1); font-size: var(--text-sm); color: var(--muted); }
+.where-to-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.where-to-list button { width: 100%; text-align: left; }
+.where-to details { margin-top: var(--space-1); }
+.where-to summary { cursor: pointer; padding: var(--space-1) 0; color: var(--muted); }
+.where-to details .where-to-list { margin-top: var(--space-1); }
+.actions button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }

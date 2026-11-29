@@ -3,8 +3,8 @@ import {
   type Encounter, type GameState, type NodeId, type PeekedEncounter, type PlayerView, type PublicEncounter, type TileType,
 } from "@firetop/engine";
 import { EDGES, LANDSCAPE, type BoardLayout } from "./layout.js";
-import { useContext } from "react";
-import { MazeTurned, encounterLabel, seatColor } from "./describe.js";
+import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { MazeTurned, describeNode, encounterLabel, seatColor, targetLabel } from "./describe.js";
 import { Icon, type IconName } from "./art/icons.js";
 
 interface Props {
@@ -69,6 +69,53 @@ export function Board(p: Props) {
   const dropped = god ? state!.dropped : p.view!.dropped;
   const currentId = god ? state!.players[state!.currentIndex]?.id : p.view!.currentPlayerId;
 
+  // Keyboard: the board's targets (move targets, and rooms whose card you can open) form one
+  // tab stop. Arrow keys move between them by position on screen; Enter or Space picks.
+  const [active, setActive] = useState<string | null>(null);
+  const focusables: { key: string; x: number; y: number }[] = [];
+  const nodeLabel = (id: NodeId) => (god ? describeNode(id) : targetLabel(p.view!, id));
+  // One tab stop (roving tabindex): the last target focused if it's still there, else the
+  // first. Set after render, once every target is known.
+  const svgRef = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const els = [...(svgRef.current?.querySelectorAll<SVGElement>("[data-focus]") ?? [])];
+    const stop = els.find((el) => el.getAttribute("data-focus") === active) ?? els[0];
+    for (const el of els) el.setAttribute("tabindex", el === stop ? "0" : "-1");
+    // If the focused square stopped being a target (you just moved), keep focus on the board.
+    const svg = svgRef.current, focused = document.activeElement;
+    if (svg && focused && focused !== svg && svg.contains(focused) && !focused.hasAttribute("data-focus")) (stop ?? svg).focus();
+  });
+  const pickKeys = (e: KeyboardEvent, pick: () => void) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); }
+  };
+  const onArrow = (e: KeyboardEvent<SVGSVGElement>) => {
+    const dirs: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    const svg = e.currentTarget;
+    const from = (document.activeElement as Element | null)?.getAttribute("data-focus") ?? null;
+    const here = focusables.find((x) => x.key === from);
+    if (!here) return;
+    let next: string | undefined;
+    if (e.key === "Home") next = focusables[0]?.key;
+    else if (e.key === "End") next = focusables[focusables.length - 1]?.key;
+    else if (dirs[e.key]) {
+      const [dx, dy] = dirs[e.key]!;
+      let best = Infinity;
+      for (const c of focusables) {
+        if (c.key === here.key) continue;
+        const vx = c.x - here.x, vy = c.y - here.y;
+        const along = vx * dx + vy * dy;
+        if (along <= 0) continue;
+        const across = Math.abs(vx * dy - vy * dx);
+        const score = along + across * 2;
+        if (score < best) { best = score; next = c.key; }
+      }
+    }
+    if (!next) return;
+    e.preventDefault();
+    setActive(next);
+    svg.querySelector<SVGElement>(`[data-focus="${CSS.escape(next)}"]`)?.focus();
+  };
+
   const tileInfo: (r: number, c: number) => TileInfo = god
     ? (() => {
       const owner = state!.players.find((x) => x.id === p.mazeOf);
@@ -125,8 +172,18 @@ export function Board(p: Props) {
     const clickable = !!p.onRoomClick && !!enc;
     // Portrait: paths leave a room from its top right, so the name sits top left.
     const plaqueX = L.portrait ? x0 + 17 : c.x;
+    const focusKey = `room:${room}`;
+    if (clickable) focusables.push({ key: focusKey, x: c.x, y: c.y });
+    const a11y = clickable
+      ? {
+        role: "button", "data-focus": focusKey,
+        "aria-label": `Room ${room.toUpperCase()}: ${label.replace(/^📜 /, "")}${cleared ? ", cleared" : ""}${secret && !god ? " (seen with your scroll)" : ""}. Show its card`,
+        onFocus: () => setActive(focusKey),
+        onKeyDown: (e: KeyboardEvent) => pickKeys(e, () => p.onRoomClick!(room)),
+      }
+      : { "aria-hidden": true };
     return (
-      <g key={room} className={`room${cleared ? " cleared" : ""}${clickable ? " clickable" : ""}`} onClick={clickable ? () => p.onRoomClick!(room) : undefined} data-room={room}>
+      <g key={room} className={`room${cleared ? " cleared" : ""}${clickable ? " clickable" : ""}`} onClick={clickable ? () => p.onRoomClick!(room) : undefined} data-room={room} {...a11y}>
         <rect x={x0} y={c.y - 22} width={x1 - x0} height={44} rx={12} className="chamber rough" />
         <rect x={x0 + 4} y={c.y - 18} width={x1 - x0 - 8} height={36} rx={9} className="chamber-floor" />
         <g className="plaque">
@@ -150,8 +207,16 @@ export function Board(p: Props) {
     const big = BIG[id];
     const target = p.moveTargets.has(id);
     const cls = ["sq", big ? "big" : "", id.startsWith("p:") ? "path" : "room-sq", target ? "target" : "", p.selected === id ? "selected" : ""].join(" ");
+    if (target) focusables.push({ key: id, x: pt.x, y: pt.y });
+    const a11y = target
+      ? {
+        role: "button", "data-focus": id, "aria-label": nodeLabel(id), "aria-pressed": p.selected === id,
+        onFocus: () => setActive(id),
+        onKeyDown: (e: KeyboardEvent) => pickKeys(e, () => p.onNodeClick(id)),
+      }
+      : { "aria-hidden": true };
     return (
-      <g key={id} onClick={() => p.onNodeClick(id)} className={target ? "clickable" : ""} data-node={id}>
+      <g key={id} onClick={() => p.onNodeClick(id)} className={target ? "clickable" : ""} data-node={id} {...a11y}>
         {/* Invisible, larger hit area so small squares are easy to click (and tap). */}
         <circle cx={pt.x} cy={pt.y} r={big ? 26 : L.portrait ? 17 : 14} fill="transparent" />
         {big ? (
@@ -184,8 +249,16 @@ export function Board(p: Props) {
       const cls = ["tile", facedown ? "facedown" : "", target ? "target" : "", flipping ? "flipping" : "", p.selectedTile === key ? "selected" : ""].join(" ");
       const tc = tileCenter(r, c);
       const x = tc.x - TILE / 2, y = tc.y - TILE / 2;
+      if (target) focusables.push({ key: id, x: tc.x, y: tc.y });
+      const a11y = target
+        ? {
+          role: "button", "data-focus": id, "aria-label": nodeLabel(id),
+          onFocus: () => setActive(id),
+          onKeyDown: (e: KeyboardEvent) => pickKeys(e, () => p.onNodeClick(id)),
+        }
+        : { "aria-hidden": true };
       tiles.push(
-        <g key={key} onClick={() => (target ? p.onNodeClick(id) : p.onTileClick(r, c))} className="clickable" data-node={id}>
+        <g key={key} onClick={() => (target ? p.onNodeClick(id) : p.onTileClick(r, c))} className="clickable" data-node={id} {...a11y}>
           <rect x={x + 1} y={y + 1} width={TILE - 2} height={TILE - 2} rx={3} className={cls} />
           {facedown && !god && <Rune cx={x + TILE / 2} cy={y + TILE / 2} />}
           {showType && (
@@ -203,12 +276,19 @@ export function Board(p: Props) {
 
   return (
     <MazeTurned.Provider value={L.mazeTurned}>
-    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="board" role="img" aria-label="Game board">
+    <svg
+      ref={svgRef} tabIndex={-1} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="board" role="group"
+      aria-label={focusables.length ? "Game board. Arrow keys move between the squares you can pick; Enter picks." : "Game board"}
+      onKeyDown={onArrow}
+    >
+      <g aria-hidden="true">
       <BoardDefs />
       <rect x={0} y={0} width={WIDTH} height={HEIGHT} fill="url(#ground)" />
       {!L.portrait && <Mountain layout={L} />}
       <rect x={0} y={0} width={WIDTH} height={HEIGHT} fill="url(#vignette)" pointerEvents="none" />
+      </g>
 
+      <g aria-hidden="true">
       {EDGES.map(([a, b]) => {
         const pa = POSITIONS.get(a)!, pb = POSITIONS.get(b)!;
         return <line key={`${a}|${b}`} x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} className="corridor" />;
@@ -218,11 +298,13 @@ export function Board(p: Props) {
         const t = tileCenter(r, MAZE_SIZE - 1);
         return <line key={r} x1={t.x + (AHEAD.x * TILE) / 2} y1={t.y + (AHEAD.y * TILE) / 2} x2={LAIR_POS.x} y2={LAIR_POS.y} className="corridor exit" />;
       })}
+      </g>
       {pathSquares}
       {roomBoxes}
-      <rect x={MAZE_ORIGIN.x - 6} y={MAZE_ORIGIN.y - 6} width={mazeW + 12} height={mazeW + 12} rx={8} className="maze-frame rough" />
+      <rect x={MAZE_ORIGIN.x - 6} y={MAZE_ORIGIN.y - 6} width={mazeW + 12} height={mazeW + 12} rx={8} className="maze-frame rough" aria-hidden="true" />
       {squares}
       <g className="maze">{tiles}</g>
+      <g aria-hidden="true">
       {Object.entries(dropped).map(([node, keys]) => {
         const pt = positionOf(node);
         if (!pt) return null;
@@ -244,6 +326,7 @@ export function Board(p: Props) {
         <Token key={pl.id} x={HIDDEN.x + i * 18} y={HIDDEN.y} idx={pl.idx} name={pl.name} current={pl.id === currentId} />
       ))}
       {hidden.length > 0 && <text x={HIDDEN.x + hidden.length * 18} y={HIDDEN.y + 4} className="hint">in the maze (position hidden)</text>}
+      </g>
     </svg>
     </MazeTurned.Provider>
   );

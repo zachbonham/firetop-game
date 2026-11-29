@@ -175,6 +175,7 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
       <ActionPanel
         view={view}
         onAction={(a) => void send(a)}
+        onPickTarget={onNodeClick}
         selectedTo={selectedTo}
         setSelectedTo={setSelectedTo}
         selectedTile={selectedTile}
