@@ -13,6 +13,7 @@ Async multiplayer board game (Warlock of Firetop Mountain inspired). See README.
 - Rule numbers belong in `src/config.ts` (or `board.ts` for the layout), not inline.
 - After rule changes run `npm test` and `npm run sim -- 100` and note game-length / win-rate shifts.
 - Keep docs/rules.md in sync with what the engine actually does.
+- Player-visible changes add an entry to packages/client/src/changelog.ts
 - Bump `RULES_VERSION` (config.ts) whenever a change would make an old action log replay
   differently (rules, setup randomization, board). Bot changes don't need a bump. Saves refuse
   other versions, and so does the server (a stored game under other rules gets a 410).
