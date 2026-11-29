@@ -40,9 +40,9 @@ const BOT = { name: "Cy", archetype: "survivor", bot: true };
 async function create(s: Server, seats: unknown[]) {
   const res = await s.app.inject({ method: "POST", url: "/api/games", payload: { seed: 3, seats } });
   expect(res.statusCode).toBe(201);
-  const body = res.json<{ gameId: string; invites: { playerId: string; url: string }[] }>();
-  const tokens = Object.fromEntries(body.invites.map((i) => [i.playerId, i.url.split("#")[1]!]));
-  return { gameId: body.gameId, tokens };
+  const body = res.json<{ gameId: string; seatLinks: { playerId: string; url: string }[]; invite: { url: string } | null }>();
+  const tokens = Object.fromEntries(body.seatLinks.map((i) => [i.playerId, i.url.split("#")[1]!]));
+  return { gameId: body.gameId, tokens, invite: body.invite?.url.split("#")[1] };
 }
 const get = (s: Server, id: string, token: string) =>
   s.app.inject({ method: "GET", url: `/api/games/${id}`, headers: auth(token) });
@@ -86,17 +86,17 @@ describe("retention", () => {
     expect(s.db.getGame(gameId)!.status).toBe("active");
   });
 
-  it("deletes a lobby nobody touched in its window; a claim restarts the count", async () => {
+  it("deletes a lobby nobody touched in its window; a join restarts the count", async () => {
     const { s, clock } = start();
-    const { gameId, tokens } = await create(s, [ANN, { open: true }, { open: true }]);
+    const { gameId, invite } = await create(s, [ANN, { open: true }, { open: true }]);
     clock.t += (RETENTION_DAYS.waiting - 1) * DAY;
     const r = await s.app.inject({
-      method: "POST", url: `/api/games/${gameId}/claim`, headers: auth(tokens.p2!), payload: { name: "Bo", archetype: "lucky" },
+      method: "POST", url: `/api/games/${gameId}/join`, headers: auth(invite!), payload: { name: "Bo", archetype: "lucky" },
     });
     expect(r.statusCode).toBe(200);
     expect(s.db.getGame(gameId)!.status).toBe("waiting");
 
-    clock.t += 2 * DAY; // 15 days since creation, 2 since the claim
+    clock.t += 2 * DAY; // 15 days since creation, 2 since the join
     expect(s.store.purge()).toBe(0);
     clock.t += RETENTION_DAYS.waiting * DAY;
     expect(s.store.purge()).toBe(1);

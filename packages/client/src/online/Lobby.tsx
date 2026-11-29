@@ -41,9 +41,9 @@ export function Lobby() {
           ? { open: true }
           : { name: s.name.trim() || (s.kind === "bot" ? `Bot ${i + 1}` : "Player 1"), archetype: s.archetype, bot: s.kind === "bot" });
       const res = await api.createGame({ turnSeconds, seats: req });
-      // This browser is the creator's seat; keep its token (and the invite links) so it can come back.
-      const [mine, ...others] = res.invites;
-      if (mine) saveSeat(res.gameId, mine.url.split("#")[1]!, mine.name, others.map((o) => ({ playerId: o.playerId, url: o.url })));
+      // This browser is the creator's seat; keep its token (and the invite link) so it can come back.
+      const mine = res.seatLinks[0];
+      if (mine) saveSeat(res.gameId, mine.url.split("#")[1]!, mine.name, res.invite?.url);
       setCreated(res);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : String(e));
@@ -68,7 +68,7 @@ export function Lobby() {
                 <td>
                   {s.kind === "you" ? <b>You</b> : (
                     <select aria-label="Played by" value={s.kind} onChange={(e) => setSeat(i, { kind: e.target.value as SeatForm["kind"] })}>
-                      <option value="invite">a person (invite link)</option>
+                      <option value="invite">a person (invited)</option>
                       <option value="bot">a bot</option>
                     </select>
                   )}
@@ -105,8 +105,9 @@ export function Lobby() {
         </div>
         {seats.some((s) => s.kind === "invite") && (
           <p className="hint">
-            The game starts once everyone you invite has joined, or earlier if you press <b>Start</b>: seats nobody has
-            claimed by then are left out.
+            You get one invite link to send to everyone: the first {invited(seats)} {invited(seats) === 1 ? "person" : "people"} to
+            open it take the invited seats. The game starts once they've all joined, or earlier if you press <b>Start</b>:
+            seats nobody has taken by then are left out.
           </p>
         )}
         {error && <p className="error">{error}</p>}
@@ -130,17 +131,23 @@ export function Lobby() {
   );
 }
 
+const invited = (seats: SeatForm[]) => seats.filter((s) => s.kind === "invite").length;
+
 function Invites({ created, onAnother }: { created: CreatedGame; onAnother: () => void }) {
-  const [mine, ...others] = created.invites;
+  const mine = created.seatLinks[0];
+  const invite = created.invite;
   return (
     <div className="setup online">
       <h1>Game created</h1>
       <section className="card">
-        {others.length > 0 ? (
+        {invite ? (
           <>
-            <p>Send one link to each player. <b>Anyone with a link takes that seat</b> and picks their own name and hero.</p>
-            <InviteLinks invites={others.map((o, i) => ({ playerId: o.playerId, url: o.url, label: `Invite ${i + 1}` }))} />
-            <p className="hint">You'll find these links again in the game's waiting room on this device.</p>
+            <p>
+              Send this link to the people you're inviting. <b>The first {invite.seats} to open it join the game</b>,
+              each picking their own name and hero.
+            </p>
+            <InviteLinks invites={[{ playerId: "invite", url: invite.url, label: `Invite (${invite.seats} seat${invite.seats === 1 ? "" : "s"})` }]} />
+            <p className="hint">You'll find this link again in the game's waiting room on this device.</p>
           </>
         ) : <p>Everyone else is a bot, so the game has started.</p>}
         {mine && (

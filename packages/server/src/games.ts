@@ -20,7 +20,7 @@ export const DEFAULT_TURN_SECONDS = 86_400;
 
 /**
  * A seat in a new game: a bot or a person with a name and hero, or an open
- * seat whose player picks their own name and hero from the invite link.
+ * seat, taken by whoever joins through the game's invite link (they pick their own name and hero).
  */
 export type NewSeat = { name: string; archetype: Archetype; bot?: boolean } | { open: true };
 
@@ -35,8 +35,17 @@ export interface NewGameInput {
 export interface CreatedGame {
   gameId: string;
   status: GameRow["status"];
-  /** One secret token per human seat (never stored: only its sha256 is). */
-  tokens: { playerId: string; name: string; open: boolean; token: string }[];
+  /** One secret token per named human seat, the creator's first (never stored: only its sha256 is). */
+  tokens: { playerId: string; name: string; token: string }[];
+  /** The game's one invite token, good for every open seat; null if there are none. Never stored either. */
+  invite: { token: string; seats: number } | null;
+}
+
+/** Someone who just took an open seat through the invite: their new seat token, and the game. */
+export interface JoinedGame {
+  game: LiveGame;
+  seat: SeatRow;
+  token: string;
 }
 
 /** A game as held in memory: its stored setup plus the state rebuilt from the log. */
@@ -118,6 +127,10 @@ export interface RetentionDays {
  */
 export const RETENTION_DAYS: RetentionDays = { ended: 30, waiting: 14, otherRules: 30 };
 
+function newToken(): string {
+  return randomBytes(32).toString("base64url");
+}
+
 export function hashToken(token: string): string {
   return createHash("sha256").update(token, "utf8").digest("hex");
 }
@@ -175,10 +188,11 @@ export class GameStore {
       const open = isOpen(s);
       const bot = !open && !!s.bot;
       let tokenHash: string | null = null;
-      if (!bot) {
-        const token = randomBytes(32).toString("base64url");
+      // An open seat gets its token when someone joins through the invite.
+      if (!bot && !open) {
+        const token = newToken();
         tokenHash = hashToken(token);
-        tokens.push({ playerId, name: open ? "" : s.name, open, token });
+        tokens.push({ playerId, name: s.name, token });
       }
       // An open seat's name and hero are placeholders until its player claims it.
       seats.push({
@@ -186,7 +200,9 @@ export class GameStore {
         status: open ? "open" : "claimed",
       });
     });
-    const waiting = seats.some((s) => s.status === "open");
+    const openSeats = seats.filter((s) => s.status === "open").length;
+    const waiting = openSeats > 0;
+    const inviteToken = waiting ? newToken() : null;
 
     // Check the setup now, as if every seat were filled, so a bad config fails here and not at start.
     const createdAt = this.now();
@@ -194,6 +210,7 @@ export class GameStore {
       id: randomBytes(9).toString("base64url"), seed, config, rulesVersion: RULES_VERSION,
       status: waiting ? "waiting" : "active", createdAt, turnSeconds,
       deadline: waiting ? null : this.deadlineFrom(createdAt, turnSeconds), lobbyRev: 0, updatedAt: createdAt,
+      inviteHash: inviteToken === null ? null : hashToken(inviteToken),
     };
     const state = this.setUp(row, waiting ? seats : lineup(seats));
 
@@ -201,7 +218,7 @@ export class GameStore {
     const game: LiveGame = { row, seats, state: waiting ? null : state, seq: 0 };
     this.remember(game);
     if (!waiting) this.advanceBots(game);
-    return { gameId: row.id, status: row.status, tokens };
+    return { gameId: row.id, status: row.status, tokens, invite: inviteToken === null ? null : { token: inviteToken, seats: openSeats } };
   }
 
   /** Load a game, rebuilding its state from the log (cached). */
@@ -255,6 +272,35 @@ export class GameStore {
   }
 
   /**
+   * Someone takes the next open seat through the game's invite link, with their name and hero,
+   * and gets a seat token of their own. The link works for as many people as there are open
+   * seats; once the last one is taken, the game starts.
+   */
+  join(gameId: string, inviteToken: string | undefined, name: string, archetype: Archetype): JoinedGame {
+    if (!inviteToken) throw new ApiError(401, "missing invite token", "unauthorized");
+    const game = this.load(gameId);
+    const hash = Buffer.from(hashToken(inviteToken), "hex");
+    if (game.row.inviteHash === null || !timingSafeEqual(Buffer.from(game.row.inviteHash, "hex"), hash)) {
+      throw new ApiError(401, "this is not an invite link for this game", "unauthorized");
+    }
+    if (game.row.status !== "waiting") throw new ApiError(409, "this game has already started", "started");
+    const seat = game.seats.find((s) => s.status === "open");
+    if (!seat) throw new ApiError(409, "every seat in this game is taken", "full");
+    const token = newToken();
+    const now = this.now();
+    this.db.joinSeat(gameId, seat.playerId, name, archetype, hashToken(token), now);
+    game.row.updatedAt = now;
+    seat.name = name;
+    seat.archetype = archetype;
+    seat.tokenHash = hashToken(token);
+    seat.status = "claimed";
+    game.row.lobbyRev++;
+    if (!game.seats.some((s) => s.status === "open")) this.begin(game);
+    else this.changed(game);
+    return { game, seat, token };
+  }
+
+  /**
    * A player claims their invited seat (or changes their name or hero) while the
    * game is waiting. Once every invited seat is claimed, the game starts.
    */
@@ -263,6 +309,7 @@ export class GameStore {
     if (game.row.status !== "waiting") throw new ApiError(409, "this game has already started", "started");
     const seat = game.seats.find((s) => s.playerId === playerId);
     if (!seat || seat.isBot) throw new ApiError(400, "not a seat you can claim", "bad_request");
+    // (Open seats with a token of their own are from before the shared invite link.)
     const now = this.now();
     this.db.claimSeat(gameId, playerId, name, archetype, now);
     game.row.updatedAt = now;

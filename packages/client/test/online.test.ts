@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePlayUrl, timeLeft } from "../src/online/tokens.js";
+import { parseJoinUrl, parsePlayUrl, timeLeft } from "../src/online/tokens.js";
 
 const TOKEN = "48ujbPS3cxe8IJsdqDx79XYNhtx5UbQzsvqwTdz2L98";
 
@@ -14,6 +14,18 @@ describe("invite links", () => {
     expect(parsePlayUrl("/play/bad id!", "")).toBeNull();
     expect(parsePlayUrl("/play/abc", "#short")).toEqual({ gameId: "abc", token: null });
     expect(parsePlayUrl("/play/abc", "#<script>")).toEqual({ gameId: "abc", token: null });
+  });
+});
+
+describe("the game's invite link", () => {
+  it("reads the game id and the invite token from the fragment", () => {
+    expect(parseJoinUrl("/join/qXOSoUWnE70o", `#${TOKEN}`)).toEqual({ gameId: "qXOSoUWnE70o", invite: TOKEN });
+    expect(parseJoinUrl("/join/qXOSoUWnE70o/", "")).toEqual({ gameId: "qXOSoUWnE70o", invite: null });
+  });
+  it("ignores junk", () => {
+    expect(parseJoinUrl("/play/abc", `#${TOKEN}`)).toBeNull();
+    expect(parseJoinUrl("/join/a/b", "")).toBeNull();
+    expect(parseJoinUrl("/join/abc", "#<script>")).toEqual({ gameId: "abc", invite: null });
   });
 });
 
