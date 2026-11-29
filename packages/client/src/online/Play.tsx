@@ -1,3 +1,4 @@
+import { Announcer } from "../Announcer.js";
 import { HelpButton } from "../Help.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ITEM_NAMES, candidateCombos, type Action, type NodeId, type PlayerView } from "@firetop/engine";
@@ -212,8 +213,9 @@ function OnlineGame({ gameId, token }: { gameId: string; token: string }) {
         <HelpButton label="?" />
       </header>
 
+      <Announcer view={view} />
       {cards.length > 0 && <CardPopup cards={cards} onClose={() => setCards([])} />}
-      {error && <div className="error banner" onClick={() => setError(null)}>{error} <small>(click to dismiss)</small></div>}
+      {error && <div className="error banner" role="alert" onClick={() => setError(null)}>{error} <small>(click to dismiss)</small></div>}
       {game.status === "finished" && <div className="win banner">🏆 {winner?.id === me.id ? "You win!" : `${winner?.name ?? "Someone"} wins.`}</div>}
       {game.status === "abandoned" && <div className="error banner">This game was abandoned: no players were left. Nobody wins.</div>}
       {me.status === "removed" && game.status === "active" && <div className="error banner">You missed too many turns and left the game. You can still watch.</div>}

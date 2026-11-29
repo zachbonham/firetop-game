@@ -1,3 +1,4 @@
+import { Announcer } from "./Announcer.js";
 import { HelpButton } from "./Help.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -180,8 +181,9 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
         </div>
       </header>
 
+      <Announcer view={view} />
       {cards.length > 0 && <CardPopup cards={cards} onClose={() => setCards([])} />}
-      {error && <div className="error banner" onClick={() => setError(null)}>{error} <small>(click to dismiss{speed !== "paused" ? "; bots wait until dismissed" : ""})</small></div>}
+      {error && <div className="error banner" role="alert" onClick={() => setError(null)}>{error} <small>(click to dismiss{speed !== "paused" ? "; bots wait until dismissed" : ""})</small></div>}
       {winner && <div className="win banner">🏆 {winner.name} wins on turn {state.turn} ({st.turnsPerPlayer} turns per player).</div>}
 
       <div className="main">

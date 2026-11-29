@@ -17,6 +17,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Bigger text throughout, including room names on the board.",
       "Corridors, maze exits, buttons and boxes stand out more clearly against the background.",
       "Buttons and fields are bigger on touch screens, and a gold ring shows where you are when you use the keyboard.",
+      "Screen readers now hear what happens in the game (your results, other players' moves, and when it's your turn). Cards and help keep keyboard focus inside until you close them, and holding Enter no longer skips past a card.",
     ],
   },
   {

@@ -1,10 +1,10 @@
-import { useEffect } from "react";
 import {
   ITEM_NAMES,
   type Archetype, type Encounter, type GameEvent, type PeekedEncounter, type PlayerView, type PublicEncounter, type PublicPlayer,
 } from "@firetop/engine";
 import { ARCHETYPE_ICON, IconSvg, type IconName } from "./art/icons.js";
 import { artUrl, type ArtKind } from "./art/slots.js";
+import { Modal } from "./Modal.js";
 
 type AnyEncounter = Encounter | PublicEncounter | PeekedEncounter;
 
@@ -179,21 +179,19 @@ export function Card({ card }: { card: CardData }) {
   );
 }
 
-/** Modal stack of cards; click, Enter or Escape to dismiss. */
+/**
+ * Modal stack of cards. Continue, Escape or a click outside the cards closes it. Focus starts
+ * on the cards, not the button, so a held Enter (from Roll, say) can't skip past a result.
+ */
 export function CardPopup({ cards, onClose }: { cards: CardData[]; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" || e.key === "Enter") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
   if (cards.length === 0) return null;
   return (
-    <div className="card-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="card-row" onClick={(e) => e.stopPropagation()}>
+    <Modal className="card-overlay" onClose={onClose} label={cards.map((c) => c.title).join(", ")}>
+      <div className="card-row" tabIndex={-1} data-autofocus>
         {cards.map((c, i) => <Card key={i} card={c} />)}
       </div>
-      <button className="primary" onClick={onClose} autoFocus>Continue</button>
-    </div>
+      <button className="primary" onClick={onClose}>Continue</button>
+    </Modal>
   );
 }
 
