@@ -11,7 +11,9 @@ COPY packages/client/package.json packages/client/
 COPY packages/server/package.json packages/server/
 RUN npm ci
 COPY . .
-RUN npm run build -w @firetop/client && npm run build -w @firetop/server
+# The git commit (from the deploy workflow), stamped into the client too: it's sent with player reports.
+ARG FIRETOP_VERSION=dev
+RUN FIRETOP_VERSION=$FIRETOP_VERSION npm run build -w @firetop/client && npm run build -w @firetop/server
 
 # --- Runtime: the server bundle, the built client and Litestream. No node_modules. ---
 FROM node:24-bookworm-slim

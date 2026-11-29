@@ -1,0 +1,229 @@
+{
+  "format": "firetop-local/1",
+  "rulesVersion": 6,
+  "commit": "b43d700",
+  "savedAt": "2026-11-29T20:50:46.048Z",
+  "setup": {
+    "seed": 2108729999,
+    "config": {},
+    "startedAt": "2026-11-29T20:47:49.411Z",
+    "seats": [
+      {
+        "id": "p1",
+        "name": "Ann",
+        "archetype": "warrior",
+        "bot": false
+      },
+      {
+        "id": "p2",
+        "name": "Bo",
+        "archetype": "lucky",
+        "bot": true
+      }
+    ]
+  },
+  "actions": [
+    {
+      "actor": "p1",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "move",
+        "to": "r1.0"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "move",
+        "to": "r1.0"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "move",
+        "to": "p:r1-r3.1"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "move",
+        "to": "p:r1-r3.1"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "move",
+        "to": "r3.0"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "move",
+        "to": "r3.0"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "useItem",
+        "item": "skillPotion"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "move",
+        "to": "r13.0"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "move",
+        "to": "r13.0"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "move",
+        "to": "r3.0"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "move",
+        "to": "r3.0"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "move",
+        "to": "p:r3-r6.0"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "move",
+        "to": "p:r3-r6.0"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "move",
+        "to": "r6.0"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "roll"
+      }
+    },
+    {
+      "actor": "p2",
+      "action": {
+        "type": "move",
+        "to": "r6.0"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "useItem",
+        "item": "provisions"
+      }
+    },
+    {
+      "actor": "p1",
+      "action": {
+        "type": "roll"
+      }
+    }
+  ]
+}

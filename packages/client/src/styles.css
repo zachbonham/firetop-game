@@ -124,6 +124,8 @@ code.diff { color: var(--muted); font-size: var(--text-xs); word-break: break-al
 .emblem { fill: #efe3c2; stroke: #8a7a62; stroke-width: 1.5; }
 .emblem.secret { fill: #d9ccf5; stroke: #8f5bd6; }
 .cleared-mark { fill: #8fd17a; font-size: 12px; font-weight: 700; text-anchor: middle; }
+/* Labels never take clicks: a path square may sit under a room's label (see the hit layer in Board.tsx). */
+.room-enc, .plaque, .cleared-mark, .big-label { pointer-events: none; }
 .room-enc { fill: #e8dcbc; font-size: 12.5px; text-anchor: middle; paint-order: stroke; stroke: #1a1612; stroke-width: 3px; }
 .room-enc.secret { fill: var(--color-secret); font-style: italic; }
 .room.cleared .room-enc { fill: #a39880; }
