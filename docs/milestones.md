@@ -10,7 +10,7 @@
 | M5 | Board art (SVG map, maze tiles, card popups), phone layout | Done (art slots for hand-made art: docs/art.md) |
 | M5b | Online client: lobby with invite links, play page over the server API | Done |
 | M6 | Deploy to Fly.io (one machine, persistent disk, Litestream backups), playtest | Deployed: every merge to main ships (docs/deploy.md). Playtesting continues alongside M7. |
-| M7 | Accessible board and phone camera | In progress (steps 1 to 4 done) |
+| M7 | Accessible board and phone camera | In progress (steps 1 to 4 and 6 done; camera next) |
 | M8 | HUD, Pack, Quest log, Settings | Not started |
 | M9 | Onboarding: practice game and first-game tips | Not started |
 
@@ -43,8 +43,9 @@ make the phone board easy to look around.
      from the keyboard.
    - Other players' turns don't move the camera; their moves go to "Since your last turn".
    - With reduced motion, the camera jumps instead of sliding.
-6. **Accessibility checks in CI.** axe-core on the lobby, the local board and a card, at phone
-   and desktop sizes.
+6. **Accessibility checks in CI.** Done: the CI `a11y` job (`npm run test:a11y`, packages/e2e)
+   runs axe-core (WCAG 2.0/2.1 A and AA) at 375x812 and 1280x800 on the lobby, join page, online
+   play (load and after Roll), and the local board (setup, after Roll, a room card, Help).
 
 ## M8: HUD, Pack, Quest log, Settings
 

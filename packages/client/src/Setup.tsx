@@ -111,14 +111,14 @@ export function Setup({ initial, onStart, onLoad }: Props) {
             {seats.map((s, i) => (
               <tr key={i}>
                 <td><SeatMark seat={i} /></td>
-                <td><input value={s.name} onChange={(e) => setSeat(i, { name: e.target.value })} /></td>
+                <td><input aria-label={`Player ${i + 1} name`} value={s.name} onChange={(e) => setSeat(i, { name: e.target.value })} /></td>
                 <td>
-                  <select value={s.archetype} onChange={(e) => setSeat(i, { archetype: e.target.value as Archetype })}>
+                  <select aria-label={`Player ${i + 1} archetype`} value={s.archetype} onChange={(e) => setSeat(i, { archetype: e.target.value as Archetype })}>
                     {ARCHS.map((a) => <option key={a} value={a}>{a} ({cfg.archetypes[a].skill}/{cfg.archetypes[a].stamina}/{cfg.archetypes[a].luck})</option>)}
                   </select>
                 </td>
                 <td>
-                  <select value={s.bot ? "bot" : "human"} onChange={(e) => setSeat(i, { bot: e.target.value === "bot" })}>
+                  <select aria-label={`Player ${i + 1} controlled by`} value={s.bot ? "bot" : "human"} onChange={(e) => setSeat(i, { bot: e.target.value === "bot" })}>
                     <option value="human">Human (hot-seat)</option>
                     <option value="bot">Bot</option>
                   </select>

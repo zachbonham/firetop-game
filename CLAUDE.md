@@ -44,6 +44,9 @@ Async multiplayer board game (Warlock of Firetop Mountain inspired). See README.
   (monster/wizard/PvP results, defeats, rests, game time); use it to see *why* one side wins.
 - `npm run replay -- playtests/<file>.json [--all]`: replay a saved game and print secrets,
   final state, stats and the full log. Local games autosave to `playtests/autosave/` (gitignored).
+- `npm run test:a11y`: axe-core accessibility checks (Playwright, Chromium, packages/e2e) at phone
+  and desktop sizes. Builds the client and serves it from the game server on port 3210 with a
+  throwaway database. First time: `npx playwright install chromium`. Not part of `npm test`.
 - `npm run dev`: local hot-seat test board (packages/client, Vite). It imports the engine
   source directly via an alias, so rule edits hot-reload; it only talks to the engine through
   `createGame` / `applyAction` / `playerView` / `botAction`, like the server does.

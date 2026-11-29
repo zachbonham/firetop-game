@@ -14,7 +14,8 @@
     "diag": "npm run diag -w @firetop/engine --",
     "dev": "npm run dev -w @firetop/client",
     "server": "npm run dev -w @firetop/server",
-    "replay": "npm run replay -w @firetop/client --"
+    "replay": "npm run replay -w @firetop/client --",
+    "test:a11y": "npm run test:a11y -w @firetop/e2e --"
   },
   "engines": {
     "node": ">=22.13"
