@@ -4,6 +4,7 @@ import { App } from "./App.js";
 import { Join } from "./online/Join.js";
 import { Lobby } from "./online/Lobby.js";
 import { Play } from "./online/Play.js";
+import "./theme/tokens.css";
 import "./styles.css";
 
 /**

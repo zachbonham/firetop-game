@@ -124,14 +124,14 @@ export function Board(p: Props) {
     const label = enc ? `${secret && !god ? "📜 " : ""}${encounterLabel(enc)}` : "";
     const clickable = !!p.onRoomClick && !!enc;
     // Portrait: paths leave a room from its top right, so the name sits top left.
-    const plaqueX = L.portrait ? x0 + 15 : c.x;
+    const plaqueX = L.portrait ? x0 + 17 : c.x;
     return (
       <g key={room} className={`room${cleared ? " cleared" : ""}${clickable ? " clickable" : ""}`} onClick={clickable ? () => p.onRoomClick!(room) : undefined} data-room={room}>
         <rect x={x0} y={c.y - 22} width={x1 - x0} height={44} rx={12} className="chamber rough" />
         <rect x={x0 + 4} y={c.y - 18} width={x1 - x0 - 8} height={36} rx={9} className="chamber-floor" />
         <g className="plaque">
-          <rect x={plaqueX - 15} y={c.y - 33} width={30} height={14} rx={3} />
-          <text x={plaqueX} y={c.y - 23}>{room.toUpperCase()}</text>
+          <rect x={plaqueX - 17} y={c.y - 34} width={34} height={16} rx={3} />
+          <text x={plaqueX} y={c.y - 22}>{room.toUpperCase()}</text>
         </g>
         <g transform={`translate(${x1 - 2} ${c.y - 22})`}>
           <circle r={12} className={`emblem${secret ? " secret" : ""}`} />

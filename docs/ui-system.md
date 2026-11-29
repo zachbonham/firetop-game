@@ -24,7 +24,7 @@ Problems, worst first (WCAG criterion in brackets):
 | 5 | Board graphics are below 3:1: corridors 1.8:1 and maze exits 2.3:1 against the floor; input and panel borders are 1.4:1. [1.4.11] | `styles.css` | Board and border tokens in section 3 |
 | 6 | Colour carries meaning on its own. Targets are gold, flipping tiles blue, selected tiles pink; players are told apart by red, blue, green and amber, and red and green look alike to many colour-blind players. [1.4.1] | `Board.tsx`, `describe.ts` | Pattern or outline plus colour for each state; a shape per player (section 3.3) |
 | 7 | Touch targets: desktop buttons are about 28px tall and coarse pointers get 40px. AA (2.5.8 in WCAG 2.2) needs 24px; aim for 44px. | `styles.css` | `--target-min: 44px` on touch |
-| 8 | Your items are listed under "Chest", which is also the name of the Warlock's chest you open to win. | `Play.tsx`, `Game.tsx` | Rename yours to **Pack** |
+| 8 | Your items are a line of text inside the Players list ("Items: ..."), with no way to see what each does or use it from there. | `Play.tsx`, `Game.tsx` | A **Pack** panel (section 5.2) |
 | 9 | Settings (auto-luck, flee below) sit inside the player list, with no display or accessibility options. | `Players` | A Settings screen (section 5.4) |
 | 10 | No onboarding beyond the Help popup, which is a wall of text read before playing. | `Help.tsx` | First-game coaching (section 6) |
 | 11 | No stated goal on screen. A new player can't see what is left to do. | — | Quest tracker in the HUD (section 5.3) |
@@ -98,7 +98,7 @@ A **high-contrast board** setting swaps the stone textures for flat fills (floor
 | `--text-xs` | 12px / 16px | Floor. Badges, timestamps. Never essential alone. |
 | `--text-sm` | 14px / 20px | Log, hints, stats lines |
 | `--text-md` | 16px / 24px | Body, buttons, inputs (16px also stops iOS zooming on focus) |
-| `--text-lg` | 20px / 28px | Panel titles, the action bar heading |
+| `--text-lg` | 18px / 26px | Panel titles, the action bar heading |
 | `--text-xl` | 24px / 32px | Card titles, dialog titles |
 | `--text-2xl` | 32px / 40px | Turn banner, victory |
 | `--font-numeric` | `font-variant-numeric: tabular-nums` | Stats, dice, timers |
@@ -235,7 +235,8 @@ Rules for the HUD:
 
 ### 5.2 Pack (inventory)
 
-Replaces today's "Chest" panel. A sheet tab on phones, a rail tab on desktop.
+Replaces the "Items" line in the Players list. A sheet tab on phones, a rail tab on desktop. The
+existing "Chest" panel (guesses at the Warlock's chest) moves into the Quest tab next to step 4.
 
 ```
 ┌ Pack ──────────────────────────────────────┐
@@ -411,12 +412,12 @@ would mean rebuilding the board, the keyboard and the screen-reader support from
 
 ## 9. Suggested order of work
 
-1. Tokens and type scale (`tokens.css`), new border and board colours, 16px base. Rename Chest to
-   Pack. Low risk, fixes problems 4, 5, 7 and 8.
+1. Tokens and type scale (`tokens.css`), new border and board colours, 16px base, touch target
+   sizes, focus ring. Low risk, fixes problems 4, 5 and 7.
 2. Dialog, tabs and switch from React Aria; the live region. Fixes 2 and 3.
 3. Keyboard board and the "Where to?" list. Fixes 1.
 4. Player shapes and patterned target states. Fixes 6.
-5. HUD tracker line, Quest tab, Pack grid.
+5. HUD tracker line, Quest tab, Pack grid (fixes 8).
 6. Settings screen.
 7. Practice game and coach marks.
 8. axe and screenshot tests in CI from step 1 on.

@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-29",
+    title: "Easier to read and tap",
+    items: [
+      "Bigger text throughout, including room names on the board.",
+      "Corridors, maze exits, buttons and boxes stand out more clearly against the background.",
+      "Buttons and fields are bigger on touch screens, and a gold ring shows where you are when you use the keyboard.",
+    ],
+  },
+  {
+    date: "2026-11-29",
     title: "Every room is guarded, and loot comes in tiers",
     items: [
       "The mountain has 14 rooms now (two of them dead-end side rooms), and each one is guarded by a monster or a trap. Beat the guard to take what's inside.",
