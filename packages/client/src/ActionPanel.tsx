@@ -272,7 +272,7 @@ function AttackButton({ target, label, onAttack }: { target: PublicPlayer; label
   useEffect(() => setKey(target.keys[0]), [target.id, target.keys.join(",")]);
   return (
     <div className="row attack">
-      <button onClick={() => onAttack(key)}>⚔ {label} {target.name}</button>
+      <button onClick={() => onAttack(key)}>⚔ {label} {target.name}{key !== undefined ? ` (take key ${key})` : ""}</button>
       {target.keys.length > 0 && (
         <label>
           if I win take key{" "}

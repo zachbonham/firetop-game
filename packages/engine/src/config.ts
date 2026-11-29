@@ -15,8 +15,10 @@ import type { Archetype, ArchetypeStats, GameConfig, ItemId, ItemTier, MonsterCa
  *      disarmed (a Luck token buys a second try); new rare items; 14 rooms
  *      (4 more, alongside the old ones); Lucky moves 1 further and gets a
  *      free Luck token in every fight.
+ *   6: leaving the lair makes you protected until your next turn, so nobody can
+ *      ambush you at the maze entrance.
  */
-export const RULES_VERSION: number = 5;
+export const RULES_VERSION: number = 6;
 
 /**
  * Tuned with `npm run sim` / `npm run diag`. Rules v5 (200 games): Warrior
