@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import { DEFAULT_CONFIG as C } from "@firetop/engine";
 import { ABILITY, ARCHS, heroStats } from "./online/heroes.js";
 import { CHANGELOG } from "./changelog.js";
+import { Modal } from "./Modal.js";
 
 /**
  * Quick help: how to win, what a turn looks like, and the few rules that surprise new
@@ -14,7 +14,7 @@ export function HelpButton({ label = "? How to play" }: { label?: string }) {
   return (
     <>
       <button className="help-toggle" onClick={() => setOpen(true)} title="How to play">{label}</button>
-      {open && createPortal(<HelpPopup onClose={() => setOpen(false)} />, document.body)}
+      {open && <HelpPopup onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -23,15 +23,9 @@ type HelpTab = "help" | "news";
 
 export function HelpPopup({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<HelpTab>("help");
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   return (
-    <div className="card-overlay help-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="help-title">
-      <article className="help" tabIndex={-1} ref={(el) => el?.focus()} onClick={(e) => e.stopPropagation()}>
+    <Modal className="card-overlay help-overlay" onClose={onClose} labelledBy="help-title">
+      <article className="help" tabIndex={-1} data-autofocus>
         <h2 id="help-title">{tab === "help" ? "How to play" : "What's new"}</h2>
         <nav className="help-tabs" aria-label="Help sections">
           <button aria-pressed={tab === "help"} onClick={() => setTab("help")}>How to play</button>
@@ -42,7 +36,7 @@ export function HelpPopup({ onClose }: { onClose: () => void }) {
 
         <button className="primary" onClick={onClose}>Got it</button>
       </article>
-    </div>
+    </Modal>
   );
 }
 
