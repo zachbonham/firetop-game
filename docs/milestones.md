@@ -10,7 +10,7 @@
 | M5 | Board art (SVG map, maze tiles, card popups), phone layout | Done (art slots for hand-made art: docs/art.md) |
 | M5b | Online client: lobby with invite links, play page over the server API | Done |
 | M6 | Deploy to Fly.io (one machine, persistent disk, Litestream backups), playtest | Deployed: every merge to main ships (docs/deploy.md). Playtesting continues alongside M7. |
-| M7 | Accessible board and phone camera | In progress (steps 1 to 4 done) |
+| M7 | Accessible board and phone camera | In progress (steps 1 to 4 and 6 done; camera next) |
 | M8 | HUD, Pack, Quest log, Settings | Not started |
 | M9 | Onboarding: practice game and first-game tips | Not started |
 
