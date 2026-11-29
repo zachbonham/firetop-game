@@ -6,16 +6,22 @@ export type NodeId = string;
 export type LocationId =
   | "entrance"
   | "r1" | "r2" | "r3" | "r4" | "r5" | "r6" | "r7" | "r8" | "r9" | "r10"
+  | "r11" | "r12" | "r13" | "r14"
   | "camp"
   | "maze"
   | "lair";
 
 /**
  * Treasure items. Potions take effect when found; the rest are carried.
- * provisions and scroll are used with the useItem action; sword, shield and
- * amulet work automatically.
+ * provisions and scroll are used with the useItem action; the others work
+ * automatically. Items come in tiers (config.itemTiers).
  */
-export type ItemId = "provisions" | "skillPotion" | "luckPotion" | "sword" | "shield" | "amulet" | "scroll";
+export type ItemId =
+  | "provisions"
+  | "skillPotion" | "luckPotion" | "amulet" | "scroll"
+  | "sword" | "greatSword" | "shield" | "boots" | "ring";
+
+export type ItemTier = "common" | "uncommon" | "rare";
 
 export type TileType = "straight" | "corner" | "tee" | "cross" | "dead";
 
@@ -33,6 +39,10 @@ export interface ArchetypeStats {
   restBonus?: number;
   /** Luck each rest restores, never above the archetype's starting Luck. Default 0. */
   luckOnRest?: number;
+  /** Added to every movement roll. Default 0. */
+  moveBonus?: number;
+  /** Free Luck tokens for each fight, spent before your own Luck; unused ones don't carry over. Default 0. */
+  fightLuck?: number;
 }
 
 export interface GameConfig {
@@ -50,16 +60,27 @@ export interface GameConfig {
   fleeDamage: number;
   /** Starting stats per archetype (defaults to ARCHETYPES). */
   archetypes: Record<Archetype, ArchetypeStats>;
-  roomMix: { monster: number; treasure: number; trap: number; empty: number };
-  /** How many of each item go into the treasure deck; one is drawn per treasure room. */
-  treasureDeck: Record<ItemId, number>;
+/** How many rooms a monster guards and how many a trap guards (together: every room). */
+  roomMix: { monster: number; trap: number };
+  /** Which items belong to each tier. */
+  itemTiers: Record<ItemTier, ItemId[]>;
+  /**
+   * How many items of each tier go into the rooms each game (together: one per
+   * room). Within a tier, items are dealt from a shuffle of the tier's list.
+   */
+  itemsPerGame: Record<ItemTier, number>;
   items: {
     skillPotion: number;
     luckPotion: number;
     /** Extra Skill against monsters and the wizard (not players). */
     swordSkill: number;
+    greatSwordSkill: number;
     /** Damage blocked per lost combat round (a lost round still costs at least 1). */
     shieldBlock: number;
+    /** Added to every movement roll. */
+    bootsMove: number;
+    /** Stamina regained at the start of each of your turns (never above your maximum). */
+    ringRegen: number;
   };
 }
 
@@ -97,11 +118,19 @@ export interface Player {
   settings: PlayerSettings;
 }
 
-export type Encounter =
-  | { kind: "monster"; name: string; skill: number; stamina: number; loot: number | null }
-  | { kind: "treasure"; item: ItemId; key: number | null }
-  | { kind: "trap"; damage: number }
-  | { kind: "empty" };
+/** What guards a room: beat the monster or get past the trap to take the loot. */
+export type Guard =
+  | { kind: "monster"; name: string; skill: number; stamina: number }
+  | { kind: "trap"; damage: number };
+
+/** What a room holds once its guard is beaten. */
+export interface Loot {
+  item: ItemId | null;
+  key: number | null;
+}
+
+/** Every room has a guard and loot. */
+export type Encounter = Guard & Loot;
 
 export interface RoomState {
   encounter: Encounter;
@@ -149,6 +178,8 @@ export interface GameState {
   pendingRoll: number | null;
   /** Set while the current player chooses how to turn a tile they just flipped. */
   pendingFlip: PendingFlip | null;
+  /** The current player has fought this turn (a monster, the wizard or a player): no Ring regeneration. */
+  foughtThisTurn: boolean;
   rooms: Record<string, RoomState>;
   /** SECRET: the keys that open the chest. */
   combination: number[];
@@ -173,7 +204,7 @@ export type Action =
   /** Re-turn a maze tile you revealed: the one you stand on or one next to it. Costs your turn. */
   | { type: "rotateTile"; row: number; col: number; rotation: number }
   | { type: "setSettings"; settings: Partial<PlayerSettings> }
-  /** Use a carried item (provisions, or a scroll on a room). Free: does not end your turn. */
+  /** Use a carried item (provisions, a potion, or a scroll on a room). Free: does not end your turn. */
   | { type: "useItem"; item: ItemId; room?: string }
   | { type: "timeout" };
 

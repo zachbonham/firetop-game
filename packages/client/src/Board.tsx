@@ -30,11 +30,11 @@ interface Props {
 
 type AnyEncounter = Encounter | PublicEncounter | PeekedEncounter;
 
-export function encounterIcon(e: AnyEncounter): IconName {
-  if (e.kind === "monster") return "monster";
-  if (e.kind === "trap") return "trap";
-  if (e.kind === "treasure") return e.item;
-  return "unknown";
+/** A room's emblem: its item once cleared (what was found), else its guard. */
+export function encounterIcon(e: AnyEncounter, cleared = false): IconName {
+  if (cleared && "item" in e && e.item) return e.item;
+  if (cleared && "key" in e && e.key !== null && e.key !== undefined) return "key";
+  return e.kind === "monster" ? "monster" : "trap";
 }
 
 const BIG: Record<string, { icon: IconName; label: string }> = {
@@ -135,7 +135,7 @@ export function Board(p: Props) {
         </g>
         <g transform={`translate(${x1 - 2} ${c.y - 22})`}>
           <circle r={12} className={`emblem${secret ? " secret" : ""}`} />
-          {enc ? <Icon name={encounterIcon(enc)} size={17} /> : <Icon name="unknown" size={20} />}
+          {enc ? <Icon name={encounterIcon(enc, cleared)} size={17} /> : <Icon name="unknown" size={20} />}
           {cleared && <text x={0} y={23} className="cleared-mark">✓</text>}
         </g>
         <text x={c.x} y={c.y + 36} className={`room-enc${secret ? " secret" : ""}`}>
@@ -250,7 +250,6 @@ export function Board(p: Props) {
 }
 
 function describeForTitle(e: AnyEncounter): string {
-  if (e.kind === "treasure") return `${ITEM_NAMES[e.item]}${e.key !== null ? ` and key ${e.key}` : ""}`;
   return encounterLabel(e);
 }
 

@@ -13,8 +13,7 @@ export function checkInvariants(s: GameState): string[] {
   for (const r of Object.values(s.rooms)) {
     const e = r.encounter;
     if (r.cleared) continue;
-    if (e.kind === "monster" && e.loot !== null) seen.push(e.loot);
-    if (e.kind === "treasure" && e.key !== null) seen.push(e.key);
+    if (e.key !== null) seen.push(e.key);
   }
   const sorted = [...seen].sort((a, b) => a - b);
   const expected = Array.from({ length: n }, (_, i) => i + 1);

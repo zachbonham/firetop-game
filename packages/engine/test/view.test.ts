@@ -25,10 +25,17 @@ describe("playerView never leaks secrets", () => {
         }
         for (const [id, room] of Object.entries(s.rooms)) {
           if (!room.revealed) expect(v.rooms[id]!.encounter).toBeUndefined();
+          // A room's loot stays hidden until its guard is beaten.
+          if (!room.cleared && v.rooms[id]!.encounter) {
+            expect(v.rooms[id]!.encounter).not.toHaveProperty("item");
+            expect(v.rooms[id]!.encounter).not.toHaveProperty("key");
+          }
         }
+        // Others' maze positions stay hidden. (The viewer's own position and moves can name the same tile.)
+        const othersJson = JSON.stringify({ ...v, me: undefined, players: v.players.filter((p) => p.id !== viewer.id) });
         for (const p of s.players) {
           if (p.id === viewer.id) continue;
-          expect(json).not.toContain(`"${p.pos}"`.startsWith('"m:') ? `"${p.pos}"` : "\u0000never");
+          expect(othersJson).not.toContain(`"${p.pos}"`.startsWith('"m:') ? `"${p.pos}"` : "\u0000never");
         }
         expect(v.log.every((e) => !e.privateTo || e.privateTo === viewer.id)).toBe(true);
         // A room named in the log is one whose contents are already public.

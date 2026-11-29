@@ -18,8 +18,7 @@ export function act(s: GameState, actor: string, a: Action): GameState {
 export function removeKey(s: GameState, k: number) {
   for (const r of Object.values(s.rooms)) {
     const e = r.encounter;
-    if (e.kind === "monster" && e.loot === k) e.loot = null;
-    if (e.kind === "treasure" && e.key === k) e.key = null;
+    if (e.key === k) e.key = null;
   }
 }
 

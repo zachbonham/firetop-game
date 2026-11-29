@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARCHETYPES, DEFAULT_CONFIG, E, N, S, W, applyAction, botAction, checkInvariants, mazeHint, openings, playerView, reachable, type GameState } from "../src/index.js";
+import { ARCHETYPES, DEFAULT_CONFIG, E, N, S, W, applyAction, botAction, checkInvariants, createGame, mazeHint, openings, playerView, reachable, type GameState } from "../src/index.js";
 import { act, newGame, patch, removeKey } from "./helpers.js";
 
 const inMove = (s: GameState, roll: number) => patch(s, (x) => { x.phase = "move"; x.pendingRoll = roll; });
@@ -71,23 +71,83 @@ describe("encounters", () => {
     return act(s, "p1", { type: "move", to: "r1.0" });
   };
 
-  it("treasure keys and items go to the finder and clear the room", () => {
-    const s = enterRoom({ kind: "treasure", item: "shield", key: 4 }, (x) => removeKey(x, 4));
+  const rat = { kind: "monster", name: "Rat", skill: 1, stamina: 1 } as const;
+  const sure = (x: GameState) => { x.players[0]!.settings.fleeBelow = 0; };
+  it("beating a room's guard gives you its item and key, and clears the room", () => {
+    const s = enterRoom({ ...rat, item: "shield", key: 4 }, (x) => { removeKey(x, 4); sure(x); });
     expect(s.players[0]!.keys).toContain(4);
     expect(s.players[0]!.items).toEqual(["shield"]);
     expect(s.rooms.r1!.cleared).toBe(true);
   });
-  it("potions take effect when found", () => {
-    const s = enterRoom({ kind: "treasure", item: "luckPotion", key: null });
-    expect(s.players[0]!.luck).toBe(1 + 2);
+  it("loot stays hidden from everyone until the guard is beaten", () => {
+    const dragon = { kind: "monster", name: "Dragon", skill: 30, stamina: 50, item: "ring", key: null } as const;
+    const s = enterRoom(dragon, (x) => { x.players[0]!.settings.fleeBelow = 10; });
+    expect(s.rooms.r1!.revealed).toBe(true);
+    expect(s.rooms.r1!.cleared).toBe(false);
     expect(s.players[0]!.items).toEqual([]);
+    for (const id of ["p1", "p2"]) expect(JSON.stringify(playerView(s, id).rooms.r1)).not.toContain("ring");
+    const won = enterRoom({ ...rat, item: "ring", key: null }, sure);
+    expect(playerView(won, "p2").rooms.r1!.encounter).toMatchObject({ item: "ring" });
   });
-  it("traps cost Stamina", () => {
-    const s = enterRoom({ kind: "trap", damage: 3 });
-    expect(s.players[0]!.stamina).toBe(11);
+  it("potions are carried and drunk later (free)", () => {
+    const s = enterRoom({ ...rat, item: "luckPotion", key: null }, sure);
+    expect(s.players[0]!.items).toEqual(["luckPotion"]);
+    const t = patch(s, (x) => { x.currentIndex = 0; x.phase = "roll"; });
+    const drunk = act(t, "p1", { type: "useItem", item: "luckPotion" });
+    expect(drunk.players[0]!.luck).toBe(t.players[0]!.luck + 2);
+    expect(drunk.players[0]!.items).toEqual([]);
+  });
+  it("a trap you fail to disarm springs and throws you back; disarm it to get past", () => {
+    let sprung = 0, disarmed = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      let s = patch(newGame(seed), (x) => {
+        x.rooms.r1!.encounter = { kind: "trap", damage: 3, item: "provisions", key: null };
+        x.players[0]!.pos = "p:entrance-r1.1";
+        x.players[0]!.skill = 7;
+      });
+      s = act(inMove(s, 1), "p1", { type: "move", to: "r1.0" });
+      const p = s.players[0]!;
+      if (s.rooms.r1!.cleared) {
+        disarmed++;
+        expect(p.stamina).toBe(14);
+        expect(p.items).toEqual(["provisions"]);
+      } else {
+        sprung++;
+        expect(p.stamina).toBe(11);
+        expect(p.pos).toBe("p:entrance-r1.1");
+        expect(p.items).toEqual([]);
+      }
+    }
+    expect(sprung).toBeGreaterThan(0);
+    expect(disarmed).toBeGreaterThan(0);
+  });
+  it("Luck buys a second try at a trap, only when the first one fails", () => {
+    const tries = (luck: number, autoLuck: boolean) => {
+      let cleared = 0, spent = 0;
+      for (let seed = 1; seed <= 80; seed++) {
+        let s = patch(newGame(seed), (x) => {
+          x.rooms.r1!.encounter = { kind: "trap", damage: 1, item: null, key: null };
+          x.players[0]!.pos = "p:entrance-r1.1";
+          x.players[0]!.skill = 6;
+          x.players[0]!.luck = luck;
+          x.players[0]!.settings.autoLuck = autoLuck;
+        });
+        s = act(inMove(s, 1), "p1", { type: "move", to: "r1.0" });
+        if (s.rooms.r1!.cleared) cleared++;
+        spent += luck - s.players[0]!.luck;
+      }
+      return { cleared, spent };
+    };
+    const none = tries(0, true), off = tries(3, false), lucky = tries(3, true);
+    expect(off.spent).toBe(0);
+    expect(off.cleared).toBe(none.cleared);
+    expect(lucky.cleared).toBeGreaterThan(none.cleared);
+    // At most one token per attempt, and only on a failed first roll.
+    expect(lucky.spent).toBeLessThanOrEqual(80);
+    expect(lucky.spent).toBe(80 - none.cleared);
   });
   it("fleeing costs Stamina, and can finish you off", () => {
-    const dragon = { kind: "monster", name: "Dragon", skill: 30, stamina: 50, loot: null } as const;
+    const dragon = { kind: "monster", name: "Dragon", skill: 30, stamina: 50, item: null, key: null } as const;
     const fled = enterRoom(dragon, (x) => { x.players[0]!.stamina = 3; x.players[0]!.settings.fleeBelow = 4; });
     expect(fled.players[0]!.stamina).toBe(3 - DEFAULT_CONFIG.fleeDamage);
     expect(fled.players[0]!.pos).toBe("p:entrance-r1.1");
@@ -96,7 +156,7 @@ describe("encounters", () => {
     expect(fell.players[0]!.skipNextTurn).toBe(true);
   });
   it("a hopeless fight makes you flee back one square", () => {
-    const s = enterRoom({ kind: "monster", name: "Dragon", skill: 30, stamina: 50, loot: null }, (x) => {
+    const s = enterRoom({ kind: "monster", name: "Dragon", skill: 30, stamina: 50, item: null, key: null }, (x) => {
       x.players[0]!.settings.fleeBelow = 10;
     });
     expect(s.players[0]!.pos).toBe("p:entrance-r1.1");
@@ -104,7 +164,7 @@ describe("encounters", () => {
     expect(s.rooms.r1!.cleared).toBe(false);
   });
   it("losing a fight drops your keys, sends you to the entrance and skips a turn", () => {
-    const s = enterRoom({ kind: "monster", name: "Dragon", skill: 30, stamina: 50, loot: null }, (x) => {
+    const s = enterRoom({ kind: "monster", name: "Dragon", skill: 30, stamina: 50, item: null, key: null }, (x) => {
       x.players[0]!.settings.fleeBelow = 0;
       x.players[0]!.settings.autoLuck = false;
       removeKey(x, 2);
@@ -335,6 +395,7 @@ describe("items", () => {
   });
   it("items can't be used after rolling, twice, or if they work automatically", () => {
     const s = holding(["provisions", "sword"], (x) => { x.players[0]!.stamina = 5; });
+    expect(applyAction(s, "p1", { type: "useItem", item: "ring" }).ok).toBe(false);
     expect(applyAction(inMove(s, 3), "p1", { type: "useItem", item: "provisions" }).ok).toBe(false);
     expect(applyAction(s, "p1", { type: "useItem", item: "sword" }).ok).toBe(false);
     expect(applyAction(s, "p1", { type: "useItem", item: "scroll" }).ok).toBe(false);
@@ -357,7 +418,7 @@ describe("items", () => {
           x.players[0]!.items = [...items];
           x.players[0]!.settings.fleeBelow = 0;
           x.players[0]!.settings.autoLuck = false;
-          x.rooms.r1!.encounter = { kind: "monster", name: "Duelist", skill: 11, stamina: 14, loot: null };
+          x.rooms.r1!.encounter = { kind: "monster", name: "Duelist", skill: 11, stamina: 14, item: null, key: null };
           x.players[0]!.pos = "p:entrance-r1.1";
         });
         s = act(inMove(s, 1), "p1", { type: "move", to: "r1.0" });
@@ -366,6 +427,33 @@ describe("items", () => {
       return n;
     };
     expect(wins(["sword"])).toBeGreaterThan(wins([]));
+    expect(wins(["greatSword"])).toBeGreaterThan(wins(["sword"]));
+    // Swords don't stack: the +2 alone is as good as both.
+    expect(wins(["sword", "greatSword"])).toBe(wins(["greatSword"]));
+  });
+  it("Boots of Speed add to every movement roll", () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const plain = act(newGame(seed), "p1", { type: "roll" }).pendingRoll!;
+      const booted = act(patch(newGame(seed), (x) => { x.players[0]!.items = ["boots"]; }), "p1", { type: "roll" }).pendingRoll!;
+      expect(booted).toBe(plain + DEFAULT_CONFIG.items.bootsMove);
+    }
+  });
+  it("the Ring heals at the end of a turn you didn't fight in", () => {
+    const rested = act(holding(["ring"], (x) => { x.players[0]!.stamina = 5; }), "p1", { type: "rest" });
+    expect(rested.players[0]!.stamina).toBe(5 + 4 + DEFAULT_CONFIG.items.ringRegen);
+    const fought = act(
+      holding(["ring"], (x) => {
+        x.players[0]!.stamina = 5;
+        x.players[0]!.settings.fleeBelow = 0;
+        x.players[1]!.pos = "entrance";
+      }),
+      "p1",
+      { type: "attack", target: "p2" },
+    );
+    expect(fought.foughtThisTurn).toBe(false);
+    const a = fought.players[0]!;
+    // No ring bonus after a fight: Stamina only went down (or the player fell and woke at half).
+    expect(a.stamina === Math.ceil(a.maxStamina / 2) || a.stamina <= 5).toBe(true);
   });
   it("the amulet keeps your keys once", () => {
     const s = patch(newGame(), (x) => {
@@ -374,7 +462,7 @@ describe("items", () => {
       x.players[0]!.items = ["amulet"];
       x.players[0]!.settings.fleeBelow = 0;
       x.players[0]!.settings.autoLuck = false;
-      x.rooms.r1!.encounter = { kind: "monster", name: "Dragon", skill: 30, stamina: 50, loot: null };
+      x.rooms.r1!.encounter = { kind: "monster", name: "Dragon", skill: 30, stamina: 50, item: null, key: null };
       x.players[0]!.pos = "p:entrance-r1.1";
     });
     const after = act(inMove(s, 1), "p1", { type: "move", to: "r1.0" });
@@ -409,11 +497,48 @@ describe("camp", () => {
       x.currentIndex = 0;
       x.players[0]!.settings.fleeBelow = 0;
       x.players[0]!.settings.autoLuck = false;
-      x.rooms.r6!.encounter = { kind: "monster", name: "Dragon", skill: 30, stamina: 50, loot: null };
+      x.rooms.r6!.encounter = { kind: "monster", name: "Dragon", skill: 30, stamina: 50, item: null, key: null };
       x.players[0]!.pos = "p:camp-r6.0";
     });
     s = act(inMove(s, 1), "p1", { type: "move", to: "r6.0" });
     expect(s.players[0]!.pos).toBe("camp");
     expect(s.players[0]!.skipNextTurn).toBe(true);
+  });
+});
+
+describe("heroes", () => {
+  const luckyGame = (seed: number, lucky: Partial<GameState["config"]["archetypes"]["lucky"]> = {}) =>
+    createGame({
+      seed,
+      players: [{ id: "p1", name: "L", archetype: "lucky" }, { id: "p2", name: "W", archetype: "warrior" }],
+      config: { archetypes: { ...DEFAULT_CONFIG.archetypes, lucky: { ...DEFAULT_CONFIG.archetypes.lucky, ...lucky } } },
+    });
+
+  it("the Lucky move 1 further", () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const plain = act(luckyGame(seed, { moveBonus: 0 }), "p1", { type: "roll" }).pendingRoll!;
+      expect(act(luckyGame(seed), "p1", { type: "roll" }).pendingRoll).toBe(plain + 1);
+    }
+  });
+
+  it("the Lucky spend a free Luck token in each fight before their own", () => {
+    // One lost round, then they flee: count fights that leave their own single token untouched.
+    const kept = (fightLuck: number) => {
+      let n = 0;
+      for (let seed = 1; seed <= 60; seed++) {
+        let s = patch(luckyGame(seed, { fightLuck }), (x) => {
+          x.players[0]!.luck = 1;
+          x.players[0]!.stamina = 11;
+          x.players[0]!.settings.fleeBelow = 10;
+          x.rooms.r1!.encounter = { kind: "monster", name: "Brute", skill: 12, stamina: 20, item: null, key: null };
+          x.players[0]!.pos = "p:entrance-r1.1";
+        });
+        s = act(inMove(s, 1), "p1", { type: "move", to: "r1.0" });
+        expect(s.players[0]!.luck).toBeLessThanOrEqual(1);
+        if (s.players[0]!.luck === 1) n++;
+      }
+      return n;
+    };
+    expect(kept(1)).toBeGreaterThan(kept(0));
   });
 });

@@ -2,7 +2,7 @@ import { DEFAULT_CONFIG, MONSTERS } from "./config.js";
 import { BOARD, ENTRANCE } from "./board.js";
 import { dealMaze } from "./maze.js";
 import { Rng } from "./rng.js";
-import type { Archetype, Encounter, GameConfig, GameState, ItemId, Player, RoomState } from "./types.js";
+import type { Archetype, Encounter, GameConfig, GameState, ItemId, ItemTier, Player, RoomState } from "./types.js";
 
 export interface NewPlayer {
   id: string;
@@ -16,12 +16,12 @@ export interface NewGameOptions {
   config?: Partial<GameConfig>;
 }
 
-type RoomKind = "monster" | "treasure" | "trap" | "empty";
+type RoomKind = "monster" | "trap";
 
 /**
- * Create a game: randomize the chest combination, each room's encounter, where
- * the 7 keys are hidden, the treasure items, and the maze deal. Everything is
- * driven by `seed`.
+ * Create a game: randomize the chest combination, each room's guard, where
+ * the 7 keys are hidden, the items (dealt by tier), and the maze deal.
+ * Everything is driven by `seed`.
  */
 export function createGame(opts: NewGameOptions): GameState {
   if (opts.players.length < 2 || opts.players.length > 4) throw new Error("2-4 players required");
@@ -37,42 +37,32 @@ export function createGame(opts: NewGameOptions): GameState {
   const mix = config.roomMix;
   const kinds: RoomKind[] = [
     ...Array<RoomKind>(mix.monster).fill("monster"),
-    ...Array<RoomKind>(mix.treasure).fill("treasure"),
     ...Array<RoomKind>(mix.trap).fill("trap"),
-    ...Array<RoomKind>(mix.empty).fill("empty"),
   ];
-  if (kinds.length !== BOARD.rooms.length) throw new Error("room mix must cover every room");
+  if (kinds.length !== BOARD.rooms.length) throw new Error(`room mix must cover all ${BOARD.rooms.length} rooms`);
+  if (mix.monster > MONSTERS.length) throw new Error(`only ${MONSTERS.length} monsters to place`);
   const roomKinds = rng.shuffle(kinds);
 
-  const keyRooms = BOARD.rooms.filter((_, i) => roomKinds[i] === "monster" || roomKinds[i] === "treasure");
-  if (keyRooms.length < config.keyCount) throw new Error("not enough monster/treasure rooms for keys");
-  const keyRoomOrder = rng.shuffle(keyRooms).slice(0, config.keyCount);
+  // Keys go to rooms of either kind, at most one per room.
+  if (BOARD.rooms.length < config.keyCount) throw new Error("not enough rooms for the keys");
+  const keyRoomOrder = rng.shuffle(BOARD.rooms).slice(0, config.keyCount);
   const keyByRoom = new Map<string, number>();
   rng.shuffle(keys).forEach((k, i) => keyByRoom.set(keyRoomOrder[i]!, k));
 
-  const deck: ItemId[] = [];
-  for (const [item, count] of Object.entries(config.treasureDeck) as [ItemId, number][]) {
-    for (let i = 0; i < count; i++) deck.push(item);
-  }
-  if (deck.length < mix.treasure) throw new Error("treasure deck has fewer items than treasure rooms");
-  const items = rng.shuffle(deck);
+  const items = rng.shuffle(dealItems(config, rng));
 
   const monsters = rng.shuffle(MONSTERS);
   const rooms: Record<string, RoomState> = {};
   BOARD.rooms.forEach((room, i) => {
-    const kind = roomKinds[i]!;
     const key = keyByRoom.get(room) ?? null;
+    const item = items[i] ?? null;
     let encounter: Encounter;
-    if (kind === "monster") {
+    if (roomKinds[i] === "monster") {
       const m = monsters.pop()!;
-      encounter = { kind: "monster", name: m.name, skill: m.skill, stamina: m.stamina, loot: key };
-    } else if (kind === "treasure") {
-      encounter = { kind: "treasure", item: items.pop()!, key };
-    } else if (kind === "trap") {
-      const [lo, hi] = config.trapDamage;
-      encounter = { kind: "trap", damage: lo + rng.int(hi - lo + 1) };
+      encounter = { kind: "monster", name: m.name, skill: m.skill, stamina: m.stamina, item, key };
     } else {
-      encounter = { kind: "empty" };
+      const [lo, hi] = config.trapDamage;
+      encounter = { kind: "trap", damage: lo + rng.int(hi - lo + 1), item, key };
     }
     rooms[room] = { encounter, revealed: false, cleared: false };
   });
@@ -115,6 +105,7 @@ export function createGame(opts: NewGameOptions): GameState {
     phase: "roll",
     pendingRoll: null,
     pendingFlip: null,
+    foughtThisTurn: false,
     rooms,
     combination,
     mazeTiles,
@@ -123,4 +114,22 @@ export function createGame(opts: NewGameOptions): GameState {
     winner: null,
     log: [{ turn: 1, type: "start", text: `Game started with ${players.length} players.` }],
   };
+}
+
+/**
+ * The game's items: a fixed number from each tier (config.itemsPerGame). Each
+ * tier deals from a shuffle of its list, going round again if it runs out, so
+ * a tier repeats an item only once all of its items are out.
+ */
+export function dealItems(config: GameConfig, rng: Rng): ItemId[] {
+  const out: ItemId[] = [];
+  for (const tier of ["common", "uncommon", "rare"] as ItemTier[]) {
+    const n = config.itemsPerGame[tier];
+    const pool = config.itemTiers[tier];
+    if (n > 0 && pool.length === 0) throw new Error(`no ${tier} items to deal`);
+    const order = rng.shuffle(pool);
+    for (let i = 0; i < n; i++) out.push(order[i % order.length]!);
+  }
+  if (out.length > BOARD.rooms.length) throw new Error(`${out.length} items for ${BOARD.rooms.length} rooms`);
+  return out;
 }

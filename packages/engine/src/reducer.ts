@@ -1,10 +1,10 @@
 import { BOARD, CAMP, ENTRANCE, LAIR, MAZE_SQUARE, isMazeTile, locationOf } from "./board.js";
 import { resolveCombat, type Fighter } from "./combat.js";
 import { ENTRY_ROW, openings, parseTile, reachableInMaze, tileAt, tileKey } from "./maze.js";
-import { ITEM_NAMES, USABLE_ITEMS, describeEncounter } from "./items.js";
+import { ITEM_NAMES, USABLE_ITEMS, describeEncounter, describeLoot } from "./items.js";
 import { reachable } from "./movement.js";
 import { Rng } from "./rng.js";
-import type { Action, ActionResult, Actor, GameState, ItemId, NodeId, Player } from "./types.js";
+import type { Action, ActionResult, Actor, Encounter, GameState, ItemId, NodeId, Player } from "./types.js";
 
 /**
  * The engine's single entry point: (state, actor, action) -> new state.
@@ -54,10 +54,14 @@ function dispatch(s: GameState, rng: Rng, actor: Actor, a: Action): string | nul
     case "roll": {
       if (s.phase !== "roll") return "already rolled";
       if (p.pos === LAIR) return "in the lair: guess the chest, rest or leave";
-      const roll = rng.d6();
+      const die = rng.d6();
+      const boots = p.items.includes("boots") ? s.config.items.bootsMove : 0;
+      const hero = s.config.archetypes[p.archetype].moveBonus ?? 0;
+      const roll = die + boots + hero;
       s.pendingRoll = roll;
       s.phase = "move";
-      log(s, "roll", `${p.name} rolled ${roll}.`, p.id);
+      const extras = [boots ? `+${boots} Boots of Speed` : "", hero ? `+${hero} ${p.archetype}` : ""].filter(Boolean).join(", ");
+      log(s, "roll", extras ? `${p.name} rolled ${die} (${extras}).` : `${p.name} rolled ${roll}.`, p.id);
       if (reachable(s, p, roll).size === 0) {
         log(s, "stuck", `${p.name} has nowhere to move.`, p.id);
         endTurn(s);
@@ -144,6 +148,12 @@ function useItem(s: GameState, p: Player, item: ItemId, room?: string): string |
     const before = p.stamina;
     p.stamina = Math.min(p.maxStamina, p.stamina + s.config.provisionsAmount);
     log(s, "item", `${p.name} ate provisions (+${p.stamina - before} Stamina).`, p.id);
+  } else if (item === "skillPotion") {
+    p.skill += s.config.items.skillPotion;
+    log(s, "item", `${p.name} drank a Potion of Skill (+${s.config.items.skillPotion} Skill).`, p.id);
+  } else if (item === "luckPotion") {
+    p.luck += s.config.items.luckPotion;
+    log(s, "item", `${p.name} drank a Potion of Luck (+${s.config.items.luckPotion} Luck).`, p.id);
   } else {
     const rs = room !== undefined ? s.rooms[room] : undefined;
     if (!rs || room === undefined) return "choose a room to look into";
@@ -228,13 +238,19 @@ function move(
   return null;
 }
 
-/** Combat stats for a player. The sword only helps against monsters and the wizard. */
+/** Combat stats for a player. A sword only helps against monsters and the wizard; only the best one counts. */
 function fighterOf(s: GameState, p: Player, vsMonster: boolean): Fighter {
-  const sword = vsMonster && p.items.includes("sword") ? s.config.items.swordSkill : 0;
+  s.foughtThisTurn = true;
+  const it = s.config.items;
+  const sword = !vsMonster ? 0
+    : p.items.includes("greatSword") ? it.greatSwordSkill
+    : p.items.includes("sword") ? it.swordSkill
+    : 0;
   return {
     skill: p.skill + sword,
     stamina: p.stamina,
-    luck: p.luck,
+    // A hero's free per-fight Luck sits on top of their own; applyFighter spends it first.
+    luck: p.luck + (s.config.archetypes[p.archetype].fightLuck ?? 0),
     fleeBelow: p.settings.fleeBelow,
     autoLuck: p.settings.autoLuck,
     block: p.items.includes("shield") ? s.config.items.shieldBlock : 0,
@@ -243,7 +259,8 @@ function fighterOf(s: GameState, p: Player, vsMonster: boolean): Fighter {
 
 function applyFighter(p: Player, f: Fighter) {
   p.stamina = f.stamina;
-  p.luck = f.luck;
+  // Free per-fight Luck is spent first and never adds to your own.
+  p.luck = Math.min(p.luck, f.luck);
 }
 
 /** Returns false if the player left the square (fled or was defeated). */
@@ -260,38 +277,33 @@ function resolveRoom(s: GameState, rng: Rng, p: Player, room: string, from: Node
   rs.revealed = true;
   const enc = rs.encounter;
 
-  if (enc.kind === "empty") {
-    rs.cleared = true;
-    log(s, "room", `${p.name} found an empty room.`, p.id);
-    return true;
-  }
   if (enc.kind === "trap") {
-    rs.cleared = true;
+    // Disarm it: roll 2d6, at or under your Skill. With auto-luck on, a failed roll can be
+    // tried again for a Luck token. Fail and it springs, and you're thrown back out; it stays
+    // armed for the next try.
+    let roll = rng.d6() + rng.d6();
+    let lucky = false;
+    if (roll > p.skill && p.settings.autoLuck && p.luck > 0) {
+      p.luck--;
+      lucky = true;
+      roll = rng.d6() + rng.d6();
+    }
+    const luckNote = lucky ? ", spending a Luck token on a second try" : "";
+    if (roll <= p.skill) {
+      rs.cleared = true;
+      log(s, "trap", `${p.name} disarmed a trap (rolled ${roll}${luckNote}).`, p.id);
+      takeLoot(s, p, enc);
+      return true;
+    }
+    if (lucky) log(s, "trap", `${p.name} spent a Luck token, but the second try failed too.`, p.id);
     p.stamina = Math.max(0, p.stamina - enc.damage);
-    log(s, "trap", `${p.name} sprang a trap (-${enc.damage} Stamina).`, p.id);
+    log(s, "trap", `${p.name} sprang a trap (rolled ${roll}, -${enc.damage} Stamina).`, p.id);
     if (p.stamina <= 0) {
       defeat(s, p);
       return false;
     }
-    return true;
-  }
-  if (enc.kind === "treasure") {
-    rs.cleared = true;
-    if (enc.key !== null) {
-      p.keys.push(enc.key);
-      log(s, "treasure", `${p.name} found key ${enc.key}.`, p.id);
-    }
-    if (enc.item === "skillPotion") {
-      p.skill += s.config.items.skillPotion;
-      log(s, "treasure", `${p.name} drank a Potion of Skill (+${s.config.items.skillPotion} Skill).`, p.id);
-    } else if (enc.item === "luckPotion") {
-      p.luck += s.config.items.luckPotion;
-      log(s, "treasure", `${p.name} drank a Potion of Luck (+${s.config.items.luckPotion} Luck).`, p.id);
-    } else {
-      p.items.push(enc.item);
-      log(s, "treasure", `${p.name} found the ${ITEM_NAMES[enc.item]}.`, p.id);
-    }
-    return true;
+    p.pos = from;
+    return false;
   }
 
   // Monster
@@ -301,9 +313,8 @@ function resolveRoom(s: GameState, rng: Rng, p: Player, room: string, from: Node
   enc.stamina = res.b.stamina;
   if (res.winner === "a") {
     rs.cleared = true;
-    const loot = enc.loot !== null ? ` and took key ${enc.loot}` : "";
-    if (enc.loot !== null) p.keys.push(enc.loot);
-    log(s, "combat", `${p.name} defeated the ${enc.name} in ${res.rounds} rounds${loot}.`, p.id);
+    log(s, "combat", `${p.name} defeated the ${enc.name} in ${res.rounds} rounds.`, p.id);
+    takeLoot(s, p, enc);
     return true;
   }
   if (res.fled === "a") {
@@ -314,6 +325,14 @@ function resolveRoom(s: GameState, rng: Rng, p: Player, room: string, from: Node
   log(s, "combat", `${p.name} was defeated by the ${enc.name}.`, p.id);
   defeat(s, p);
   return false;
+}
+
+/** The guard is beaten: take what the room holds. */
+function takeLoot(s: GameState, p: Player, enc: Encounter) {
+  if (enc.key === null && enc.item === null) return;
+  if (enc.key !== null) p.keys.push(enc.key);
+  if (enc.item !== null) p.items.push(enc.item);
+  log(s, "treasure", `${p.name} found ${describeLoot(enc)}.`, p.id);
 }
 
 function wizardDuel(s: GameState, rng: Rng, p: Player): boolean {
@@ -440,6 +459,12 @@ function timeout(s: GameState): string | null {
 }
 
 function endTurn(s: GameState) {
+  // Ring of Regeneration: heals at the end of a turn you didn't fight in.
+  const cur = currentPlayer(s);
+  if (!s.foughtThisTurn && cur.status === "active" && cur.items.includes("ring") && cur.stamina < cur.maxStamina) {
+    cur.stamina = Math.min(cur.maxStamina, cur.stamina + s.config.items.ringRegen);
+  }
+  s.foughtThisTurn = false;
   s.pendingRoll = null;
   s.pendingFlip = null;
   s.phase = "roll";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARCHETYPES, checkInvariants, createGame, isSolvable } from "../src/index.js";
+import { ARCHETYPES, DEFAULT_CONFIG, checkInvariants, createGame, isSolvable } from "../src/index.js";
 import { newGame } from "./helpers.js";
 
 describe("createGame", () => {
@@ -18,14 +18,29 @@ describe("createGame", () => {
   it("always deals a crossable maze", () => {
     for (let seed = 1; seed <= 200; seed++) expect(isSolvable(newGame(seed).mazeTiles)).toBe(true);
   });
-  it("has no empty rooms and puts an item in every treasure room", () => {
+  it("guards every room and puts one item in each, a fixed number per tier", () => {
     for (let seed = 1; seed <= 50; seed++) {
       const rooms = Object.values(newGame(seed).rooms).map((r) => r.encounter);
-      expect(rooms.some((e) => e.kind === "empty")).toBe(false);
-      const treasures = rooms.filter((e) => e.kind === "treasure");
-      expect(treasures).toHaveLength(4);
-      expect(treasures.every((e) => e.kind === "treasure" && typeof e.item === "string")).toBe(true);
+      expect(rooms).toHaveLength(14);
+      expect(rooms.filter((e) => e.kind === "monster")).toHaveLength(DEFAULT_CONFIG.roomMix.monster);
+      expect(rooms.filter((e) => e.kind === "trap")).toHaveLength(DEFAULT_CONFIG.roomMix.trap);
+      expect(rooms.every((e) => typeof e.item === "string")).toBe(true);
+      for (const tier of ["common", "uncommon", "rare"] as const) {
+        const n = rooms.filter((e) => DEFAULT_CONFIG.itemTiers[tier].includes(e.item!)).length;
+        expect(n).toBe(DEFAULT_CONFIG.itemsPerGame[tier]);
+      }
+      // Uncommon and rare items don't repeat while their tier still has others.
+      const rares = rooms.filter((e) => DEFAULT_CONFIG.itemTiers.rare.includes(e.item!)).map((e) => e.item);
+      expect(new Set(rares).size).toBe(rares.length);
+      expect(rooms.filter((e) => e.key !== null)).toHaveLength(7);
     }
+  });
+  it("spreads the keys over all kinds of room", () => {
+    let trapKeys = 0;
+    for (let seed = 1; seed <= 50; seed++) {
+      trapKeys += Object.values(newGame(seed).rooms).filter((r) => r.encounter.kind === "trap" && r.encounter.key !== null).length;
+    }
+    expect(trapKeys).toBeGreaterThan(0);
   });
   it("rejects bad player counts and duplicate ids", () => {
     expect(() => createGame({ seed: 1, players: [{ id: "a", name: "A", archetype: "warrior" }] })).toThrow();

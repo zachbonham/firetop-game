@@ -1,6 +1,6 @@
 import { HelpButton } from "./Help.js";
 import { useState } from "react";
-import { BOARD, DEFAULT_CONFIG, ITEM_NAMES, type Archetype, type GameConfig, type ItemId } from "@firetop/engine";
+import { BOARD, DEFAULT_CONFIG, ITEM_NAMES, MONSTERS, type Archetype, type GameConfig, type ItemId } from "@firetop/engine";
 import { fromSave, type Seat, type Session, type SessionSetup } from "./session.js";
 import { seatColor } from "./describe.js";
 import { downloadJson, readJsonFile } from "./files.js";
@@ -54,12 +54,12 @@ export function Setup({ initial, onStart, onLoad }: Props) {
     setSetup({ ...setup, seats: seats.filter((_, j) => j !== i).map((s, j) => ({ ...s, id: `p${j + 1}` })) });
 
   const mixTotal = Object.values(cfg.roomMix).reduce((a, b) => a + b, 0);
-  const keyRooms = cfg.roomMix.monster + cfg.roomMix.treasure;
+  const itemCount = Object.values(cfg.itemsPerGame).reduce((a, b) => a + b, 0);
   const problems: string[] = [];
   if (mixTotal !== BOARD.rooms.length) problems.push(`room mix must add up to ${BOARD.rooms.length} (now ${mixTotal})`);
-  const deckSize = Object.values(cfg.treasureDeck).reduce((a, b) => a + b, 0);
-  if (deckSize < cfg.roomMix.treasure) problems.push(`treasure deck needs at least ${cfg.roomMix.treasure} items (one per treasure room)`);
-  if (keyRooms < cfg.keyCount) problems.push(`need at least ${cfg.keyCount} monster + treasure rooms for the keys`);
+  if (itemCount > BOARD.rooms.length) problems.push(`at most ${BOARD.rooms.length} items (one per room; now ${itemCount})`);
+  if (cfg.roomMix.monster > MONSTERS.length) problems.push(`at most ${MONSTERS.length} monster rooms`);
+  if (BOARD.rooms.length < cfg.keyCount) problems.push(`at most ${BOARD.rooms.length} keys (one per room)`);
   if (cfg.comboSize > cfg.keyCount) problems.push("combination can't be bigger than the number of keys");
   if (cfg.trapDamage[0] > cfg.trapDamage[1]) problems.push("trap damage min is above max");
   if (seats.some((s) => !s.name.trim())) problems.push("every seat needs a name");
@@ -150,11 +150,13 @@ export function Setup({ initial, onStart, onLoad }: Props) {
               <span>Luck</span>
               <span title="Extra Stamina each rest restores">Rest +Stam</span>
               <span title="Luck each rest restores, up to starting Luck">Rest +Luck</span>
+              <span title="Added to every movement roll">+Move</span>
+              <span title="Free Luck tokens in each fight, spent first">Fight Luck</span>
             </div>
             {ARCHS.map((a) => (
               <div key={a} className="arch-row">
                 <b>{a}</b>
-                {(["skill", "stamina", "luck", "restBonus", "luckOnRest"] as const).map((stat) =>
+                {(["skill", "stamina", "luck", "restBonus", "luckOnRest", "moveBonus", "fightLuck"] as const).map((stat) =>
                   <input
                     key={stat}
                     type="number"
@@ -175,23 +177,28 @@ export function Setup({ initial, onStart, onLoad }: Props) {
           </fieldset>
           <fieldset>
             <legend>Rooms (must total {BOARD.rooms.length})</legend>
-            {(["monster", "treasure", "trap", "empty"] as const).map((k) =>
+            {(["monster", "trap"] as const).map((k) =>
               <span key={k}>{num(k, cfg.roomMix[k], (v) => upd({ roomMix: { ...cfg.roomMix, [k]: v } }))}</span>,
             )}
             {num("Trap damage min", cfg.trapDamage[0], (v) => upd({ trapDamage: [v, cfg.trapDamage[1]] }))}
             {num("Trap damage max", cfg.trapDamage[1], (v) => upd({ trapDamage: [cfg.trapDamage[0], v] }))}
           </fieldset>
           <fieldset>
-            <legend>Treasure deck (one item per treasure room)</legend>
-            {(Object.keys(ITEM_NAMES) as ItemId[]).map((item) =>
-              <span key={item}>{num(ITEM_NAMES[item], cfg.treasureDeck[item], (v) => upd({ treasureDeck: { ...cfg.treasureDeck, [item]: v } }))}</span>,
+            <legend>Items per game, by tier (one per room)</legend>
+            {(["common", "uncommon", "rare"] as const).map((tier) =>
+              <span key={tier} title={cfg.itemTiers[tier].map((it) => ITEM_NAMES[it as ItemId]).join(", ")}>
+                {num(tier, cfg.itemsPerGame[tier], (v) => upd({ itemsPerGame: { ...cfg.itemsPerGame, [tier]: v } }))}
+              </span>,
             )}
           </fieldset>
           <fieldset>
             <legend>Item effects</legend>
             {num("Potion of Skill: +Skill", cfg.items.skillPotion, (v) => upd({ items: { ...cfg.items, skillPotion: v } }))}
             {num("Potion of Luck: +Luck", cfg.items.luckPotion, (v) => upd({ items: { ...cfg.items, luckPotion: v } }))}
-            {num("Sword: +Skill vs monsters", cfg.items.swordSkill, (v) => upd({ items: { ...cfg.items, swordSkill: v } }))}
+            {num("Sword +1: +Skill vs monsters", cfg.items.swordSkill, (v) => upd({ items: { ...cfg.items, swordSkill: v } }))}
+            {num("Sword +2: +Skill vs monsters", cfg.items.greatSwordSkill, (v) => upd({ items: { ...cfg.items, greatSwordSkill: v } }))}
+            {num("Boots: +movement", cfg.items.bootsMove, (v) => upd({ items: { ...cfg.items, bootsMove: v } }))}
+            {num("Ring: Stamina per quiet turn", cfg.items.ringRegen, (v) => upd({ items: { ...cfg.items, ringRegen: v } }))}
             {num("Shield: damage blocked", cfg.items.shieldBlock, (v) => upd({ items: { ...cfg.items, shieldBlock: v } }))}
             {num("Provisions heal", cfg.provisionsAmount, (v) => upd({ provisionsAmount: v }))}
           </fieldset>
