@@ -79,6 +79,16 @@
   :root { --target-min: 44px; }
 }
 
+/* Phones: a smaller heading scale, so titles don't crowd a narrow screen. Body (--text-md) and
+   the 12px floor (--text-xs) stay; everything is still in rem for the text-size setting. */
+@media (max-width: 820px) {
+  :root {
+    --text-lg: 1.0625rem;  /* 17px */
+    --text-xl: 1.25rem;    /* 20px */
+    --text-2xl: 1.5rem;    /* 24px */
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-base: 0ms; --dur-slow: 0ms; }
 }
