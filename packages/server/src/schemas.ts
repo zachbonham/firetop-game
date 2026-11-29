@@ -77,7 +77,7 @@ export const createGameBody = {
   },
 } as const;
 
-/** Claiming an invited seat (or changing your name or hero before the game starts). */
+/** Joining through the invite link, claiming an invited seat, or changing your name or hero before the game starts. */
 export const claimBody = {
   type: "object",
   additionalProperties: false,
@@ -87,6 +87,8 @@ export const claimBody = {
     archetype: { enum: Object.keys(ARCHETYPES) },
   },
 } as const;
+
+export const joinBody = claimBody;
 
 export const actionBody = {
   type: "object",

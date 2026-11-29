@@ -11,7 +11,9 @@ export interface StoredSeat {
   token: string;
   /** Display name for the "your games" list. */
   name?: string;
-  /** The creator's copy of the invite links, so the waiting room can show them again. */
+  /** The creator's copy of the game's invite link, so the waiting room can show it again. */
+  invite?: string;
+  /** Per-seat invite links, from games created before the shared invite link. */
   invites?: { playerId: string; url: string }[];
   savedAt: string;
 }
@@ -25,7 +27,7 @@ function readAll(): Record<string, StoredSeat> {
 }
 
 /** Save (or update) this device's seat in a game. A different token replaces the old seat outright. */
-export function saveSeat(gameId: string, token: string, name?: string, invites?: StoredSeat["invites"]): void {
+export function saveSeat(gameId: string, token: string, name?: string, invite?: string): void {
   const all = readAll();
   const old = all[gameId]?.token === token ? all[gameId] : undefined;
   all[gameId] = {
@@ -33,7 +35,7 @@ export function saveSeat(gameId: string, token: string, name?: string, invites?:
     gameId,
     token,
     ...(name ? { name } : {}),
-    ...(invites ? { invites } : {}),
+    ...(invite ? { invite } : {}),
     savedAt: old?.savedAt ?? new Date().toISOString(),
   };
   localStorage.setItem(KEY, JSON.stringify(all));
@@ -59,6 +61,14 @@ export function parsePlayUrl(pathname: string, hash: string): { gameId: string; 
   if (!m) return null;
   const token = hash.replace(/^#/, "");
   return { gameId: m[1]!, token: /^[A-Za-z0-9_-]{20,100}$/.test(token) ? token : null };
+}
+
+/** Parse "/join/<gameId>" plus the "#<invite token>" fragment. */
+export function parseJoinUrl(pathname: string, hash: string): { gameId: string; invite: string | null } | null {
+  const m = /^\/join\/([A-Za-z0-9_-]{1,32})\/?$/.exec(pathname);
+  if (!m) return null;
+  const invite = hash.replace(/^#/, "");
+  return { gameId: m[1]!, invite: /^[A-Za-z0-9_-]{20,100}$/.test(invite) ? invite : null };
 }
 
 /** "in 23h 5m", "in 4m", "overdue". */

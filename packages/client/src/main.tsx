@@ -1,14 +1,16 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.js";
+import { Join } from "./online/Join.js";
 import { Lobby } from "./online/Lobby.js";
 import { Play } from "./online/Play.js";
 import "./styles.css";
 
 /**
- * Routes (no router library: there are only three pages):
- *   /online            online games: create one, invite links, your games
- *   /play/<id>#<seat>  an online game (the invite link)
+ * Routes (no router library: there are only a few pages):
+ *   /online              online games: create one, its invite link, your games
+ *   /join/<id>#<invite>  the game's invite link: pick a name and hero, take the next open seat
+ *   /play/<id>#<seat>    an online game (your own seat's link)
  *   /local             the local hot-seat test board
  *   /                  the test board in dev (npm run dev); the online lobby in production
  */
@@ -17,6 +19,10 @@ function Root() {
   if (path === "/online" || (path === "/" && import.meta.env.PROD)) {
     document.title = "Firetop – online";
     return <Lobby />;
+  }
+  if (path.startsWith("/join/")) {
+    document.title = "Firetop – join a game";
+    return <Join />;
   }
   if (path.startsWith("/play/")) {
     document.title = "Firetop – game";

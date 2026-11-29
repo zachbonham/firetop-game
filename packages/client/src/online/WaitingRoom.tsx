@@ -25,7 +25,15 @@ export function WaitingRoom({ game, token, onUpdate }: { game: GameResponse; tok
   const open = game.seats.filter((s) => s.open);
   const hostSeat = game.seats.find((s) => !s.bot);
   const showForm = !!mine && (mine.open || editing);
-  const invites = game.host ? (seatFor(game.gameId)?.invites ?? []).filter((i) => open.some((s) => s.playerId === i.playerId)) : [];
+  const stored = game.host ? seatFor(game.gameId) : null;
+  // The game's one invite link, while seats are open (or, for games from before it, the per-seat links not used yet).
+  const invites = !stored || open.length === 0
+    ? []
+    : stored.invite
+      ? [{ playerId: "invite", url: stored.invite, label: `Invite (${open.length} seat${open.length === 1 ? "" : "s"} left)` }]
+      : (stored.invites ?? [])
+        .filter((i) => open.some((s) => s.playerId === i.playerId))
+        .map((i) => ({ ...i, label: `Seat ${game.seats.findIndex((s) => s.playerId === i.playerId) + 1}` }));
 
   const run = async (call: () => Promise<GameResponse>) => {
     setBusy(true);
@@ -79,7 +87,7 @@ export function WaitingRoom({ game, token, onUpdate }: { game: GameResponse; tok
           {game.seats.map((s, i) => (
             <li key={s.playerId} className={s.open ? "open" : ""}>
               {s.archetype ? <Portrait archetype={s.archetype} color={seatColor(i)} size={32} /> : <span className="portrait open-seat" style={{ width: 32, height: 32, borderColor: seatColor(i) }}>?</span>}
-              {s.open ? <span className="hint">{s.playerId === game.playerId ? "your seat: pick a name and hero above" : "waiting for an invited player…"}</span> : (
+              {s.open ? <span className="hint">{s.playerId === game.playerId ? "your seat: pick a name and hero above" : "waiting for someone to join…"}</span> : (
                 <span>
                   <b>{s.name}</b> <small>{s.archetype}{s.bot ? " · bot" : ""}{s === hostSeat ? " · created the game" : ""}</small>
                   {s.playerId === game.playerId && <> <small>· you</small>{!editing && <button className="link" onClick={() => setEditing(true)}>change</button>}</>}
@@ -96,8 +104,8 @@ export function WaitingRoom({ game, token, onUpdate }: { game: GameResponse; tok
           <h2>Start</h2>
           {invites.length > 0 && (
             <>
-              <p>Invite links not used yet:</p>
-              <InviteLinks invites={invites.map((inv) => ({ ...inv, label: `Seat ${game.seats.findIndex((s) => s.playerId === inv.playerId) + 1}` }))} />
+              <p>{stored?.invite ? "Send this invite link to the people you're inviting:" : "Invite links not used yet:"}</p>
+              <InviteLinks invites={invites} />
             </>
           )}
           <p>

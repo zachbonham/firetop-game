@@ -37,13 +37,11 @@ export interface GameResponse {
 /** A game that has started (status isn't "waiting"). */
 export type StartedGame = GameResponse & { view: PlayerView };
 
-export interface Invite {
+/** A named human seat's own link (the creator's comes first). */
+export interface SeatLink {
   playerId: string;
-  /** "" for an open seat. */
   name: string;
-  /** The player picks their own name and hero from the link. */
-  open: boolean;
-  /** "/play/<gameId>#<token>" (or absolute if the server has PUBLIC_URL set). */
+  /** "/play/<gameId>#<seat token>" (or absolute if the server has PUBLIC_URL set). */
   url: string;
 }
 
@@ -51,7 +49,23 @@ export interface CreatedGame {
   gameId: string;
   status: GameStatus;
   rulesVersion: number;
-  invites: Invite[];
+  seatLinks: SeatLink[];
+  /**
+   * The one invite link for every open seat: "/join/<gameId>#<invite token>". Each person who
+   * opens it takes the next open seat, until `seats` people have joined. null with no open seats.
+   */
+  invite: { seats: number; url: string } | null;
+}
+
+/** Joining through the invite: the new seat's own token, plus the game. */
+export type JoinedGame = GameResponse & { token: string };
+
+/** The public log (no token): enough for the join page to show who's in. */
+export interface PublicLog {
+  gameId: string;
+  status: GameStatus;
+  turnSeconds: number;
+  seats: (Omit<PublicSeat, "open"> & { status: "open" | "joined" | "active" | "removed" })[];
 }
 
 export interface NewGameRequest {
@@ -103,7 +117,12 @@ export const api = {
   },
   act: (gameId: string, token: string, action: Action, expectedSeq: number) =>
     call<GameResponse>(`/api/games/${encodeURIComponent(gameId)}/actions`, { method: "POST", body: JSON.stringify({ action, expectedSeq }) }, token),
-  /** Take your invited seat (or change your name or hero) before the game starts. */
+  /** Take the next open seat through the invite link; answers with your new seat token. */
+  join: (gameId: string, inviteToken: string, name: string, archetype: Archetype) =>
+    call<JoinedGame>(`/api/games/${encodeURIComponent(gameId)}/join`, { method: "POST", body: JSON.stringify({ name, archetype }) }, inviteToken),
+  /** Who's in a game (public: no token). */
+  publicLog: (gameId: string) => call<PublicLog>(`/api/games/${encodeURIComponent(gameId)}/log`),
+  /** Change your name or hero before the game starts (or claim an invited seat from before the shared link). */
   claim: (gameId: string, token: string, name: string, archetype: Archetype) =>
     call<GameResponse>(`/api/games/${encodeURIComponent(gameId)}/claim`, { method: "POST", body: JSON.stringify({ name, archetype }) }, token),
   /** The creator starts the game with whoever has joined. */

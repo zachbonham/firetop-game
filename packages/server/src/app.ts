@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { RULES_VERSION, type Action, type Archetype } from "@firetop/engine";
 import { Db } from "./db.js";
 import { ApiError, GameStore, type NewGameInput, type StoreOptions } from "./games.js";
-import { actionBody, claimBody, createGameBody, gameParams, gameQuery } from "./schemas.js";
+import { actionBody, claimBody, joinBody, createGameBody, gameParams, gameQuery } from "./schemas.js";
 import { serveClient } from "./static.js";
 
 export interface ServerOptions extends StoreOptions {
@@ -104,13 +104,15 @@ export function buildServer(opts: ServerOptions): Server {
       gameId: created.gameId,
       status: created.status,
       rulesVersion: RULES_VERSION,
-      // The token is in the URL fragment, which browsers never send to the server.
-      invites: created.tokens.map((t) => ({
+      // Tokens go in the URL fragment, which browsers never send to the server.
+      // One link per named human seat (the creator's first) ...
+      seatLinks: created.tokens.map((t) => ({
         playerId: t.playerId,
         name: t.name,
-        open: t.open,
         url: `${publicUrl}/play/${created.gameId}#${t.token}`,
       })),
+      // ... and one invite link for all the open seats.
+      invite: created.invite && { seats: created.invite.seats, url: `${publicUrl}/join/${created.gameId}#${created.invite.token}` },
     };
   });
 
@@ -133,7 +135,18 @@ export function buildServer(opts: ServerOptions): Server {
     },
   );
 
-  // Claim your invited seat: pick a name and hero. Allowed again (to change them) until the game starts.
+  // Take an open seat through the invite link (the invite token is the bearer). Answers with
+  // the new seat's own token, to use from then on, plus the usual game response.
+  app.post<{ Params: { id: string }; Body: { name: string; archetype: Archetype } }>(
+    "/api/games/:id/join",
+    { schema: { params: gameParams, body: joinBody } },
+    async (req) => {
+      const joined = store.join(req.params.id, bearer(req), req.body.name.trim(), req.body.archetype);
+      return { token: joined.token, ...store.response(joined.game, joined.seat.playerId) };
+    },
+  );
+
+  // Claim your invited seat (games from before the shared invite link): pick a name and hero. Allowed again (to change them) until the game starts.
   app.post<{ Params: { id: string }; Body: { name: string; archetype: Archetype } }>(
     "/api/games/:id/claim",
     { schema: { params: gameParams, body: claimBody } },

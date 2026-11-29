@@ -346,7 +346,7 @@ function Log({ view }: { view: PlayerView }) {
   );
 }
 
-function Message({ title, children }: { title: string; children: React.ReactNode }) {
+export function Message({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="setup online">
       <section className="card">

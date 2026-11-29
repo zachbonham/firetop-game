@@ -56,26 +56,29 @@ npm run server   # API on http://localhost:3000 (data/firetop.db)
 npm run dev      # client on http://localhost:5173; Vite proxies /api to the server
 ```
 
-- **`/online`:** start a game. The first seat is yours (your name and hero); add up to 3 more,
-  each an invited person or a bot, and pick the time per turn (1h, 12h, 24h or 3 days). You get
-  one invite link per invited person, `/play/<game>#<seat token>`. Anyone with a link takes that
-  seat. This device keeps your seat (and the invite links), and the page lists your games.
-- **Waiting room:** until the game starts, an invite link opens a form where its player picks
-  their own name and hero (and can change them until the start). The game starts by itself once
-  every invited seat is claimed. The creator can press *Start* earlier, with whoever has joined
-  (at least 2 players, bots included); seats still open are dropped, and their links then say
-  the game went ahead without them.
+- **`/online`:** start a game of 2 to 4 players. The first seat is yours (your name and hero);
+  add up to 3 more, each an invited person or a bot, and pick the time per turn (1h, 12h, 24h or
+  3 days). You get **one invite link** for the game, `/join/<game>#<invite token>`, to send to
+  everyone: each person who opens it takes the next invited seat, until they're all taken. This
+  device keeps your seat (and the invite link), and the page lists your games.
+- **Joining (`/join/<game>`):** the invite link shows who's in and a form to pick a name and
+  hero. Joining takes the next open seat and saves that seat's own token on the device; the
+  player then lands in the waiting room (and can change their name or hero until the start).
+  Opening the link on a device that already has a seat in the game just opens the game. Once
+  every seat is taken or the game has started, the link says so.
+- **Waiting room:** the game starts by itself once every invited seat is taken. The creator sees
+  the invite link with the seats left, and can press *Start* earlier, with whoever has joined
+  (at least 2 players, bots included); seats still open are dropped.
 - **`/play/<game>`:** the game, drawn only from your own player view.
-  - Opening an invite link saves its token on the device (localStorage) and removes it from the
-    address bar.
+  - Opening a seat link (`/play/<game>#<seat token>`) saves its token on the device
+    (localStorage) and removes it from the address bar.
   - The page waits on the server for other players' moves (long-poll) and shows whose turn it
     is and when it times out.
   - Your own actions pop up encounter cards.
   - Abandoned, finished and removed-from-the-game states each show a banner.
   - If someone moves first (`409 stale_seq`), you get the fresh board and a note to try again.
 - **One seat per game per browser:** a device holds one seat per game. To test two seats on
-  one machine, use a second browser profile, or open the other link last and don't reload the
-  first tab.
+  one machine, use a second browser profile (or a private window) for each extra player.
 - **Local test board:** still at `/`. The board component draws from a player view alone, or
   from the full state for the god view.
 
@@ -125,20 +128,24 @@ in memory). Bot moves are logged like any other action. A game stored under anot
 `RULES_VERSION` is refused (410), not replayed.
 
 Settings (env): `FIRETOP_DB` (default `data/firetop.db`, gitignored), `PORT` (3000), `HOST`
-(127.0.0.1), `PUBLIC_URL` (prefix for invite links; default relative links).
+(127.0.0.1), `PUBLIC_URL` (prefix for invite and seat links; default relative links).
 
-**Seat tokens.** Creating a game returns one invite link per human seat (the creator's first):
-`/play/<gameId>#<token>`. The token (32 random bytes, base64url) is in the URL fragment so it
-never reaches server logs; the server keeps only its sha256. Clients send it as
+**Seat tokens and the invite.** Creating a game returns a seat link per named human seat (the
+creator's first), `/play/<gameId>#<token>`, and, if it has open seats, one invite link,
+`/join/<gameId>#<invite token>`. Tokens (32 random bytes, base64url) are in the URL fragment so
+they never reach server logs; the server keeps only their sha256. Clients send them as
 `Authorization: Bearer <token>`, and the server acts as that token's seat: requests never name
-an actor. Anyone with the link plays that seat.
+an actor. Anyone with a seat link plays that seat. The invite token is not a seat: it only works
+for `/join`, which takes the next open seat and answers with that seat's own new token, so the
+one link serves as many people as there are open seats.
 
 | Request | Auth | Response |
 |---------|------|----------|
-| `POST /api/games` `{seed?, config?, turnSeconds?, seats: [{name, archetype, bot?} or {open: true}]}` (2-4 seats, at least one human) | none | `201 {gameId, status, rulesVersion, invites: [{playerId, name, open, url}]}` |
+| `POST /api/games` `{seed?, config?, turnSeconds?, seats: [{name, archetype, bot?} or {open: true}]}` (2-4 seats, at least one human) | none | `201 {gameId, status, rulesVersion, seatLinks: [{playerId, name, url}], invite: {seats, url} or null}` |
 | `GET /api/games/:id` | seat token | `{gameId, seq, rev, playerId, host, seats, status, turnSeconds, deadline, view}` |
 | `GET /api/games/:id?rev=<rev>&wait=<ms>` | seat token | long-poll: as above, once `rev` moves past the one given or after `wait` (default 25 s, max 30 s). `since=<seq>` works the same on `seq`. |
-| `POST /api/games/:id/claim` `{name, archetype}` | seat token | claim your open seat, or change your name or hero, while the game is waiting; same as `GET` |
+| `POST /api/games/:id/join` `{name, archetype}` | invite token | take the next open seat while the game is waiting: `{token, ...}` (your new seat token, plus the same as `GET`) |
+| `POST /api/games/:id/claim` `{name, archetype}` | seat token | change your name or hero while the game is waiting (or claim an open seat that has its own token, from before the shared invite); same as `GET` |
 | `POST /api/games/:id/start` | the creator's seat token | start a waiting game with the seats claimed so far; same as `GET` |
 | `POST /api/games/:id/actions` `{action, expectedSeq}` | seat token | same as `GET /api/games/:id` |
 | `GET /api/games/:id/log` | none (the game id) | public log: `{gameId, seq, status, turn, turnSeconds, deadline, seats (with status), winner, log}` |
@@ -149,7 +156,7 @@ an actor. Anyone with the link plays that seat.
   is the public seat list (`playerId, name, archetype, bot, open`): every seat while waiting,
   only the players once started.
 - **Open seats.** A `{open: true}` seat is invited: the game is `waiting` (no state, no log, no
-  deadline) until every open seat is claimed, or the creator (the first human seat, which can't
+  deadline) until every open seat is taken through the invite, or the creator (the first human seat, which can't
   be open) starts it with at least 2 claimed seats. Open seats are then dropped: the players are
   the claimed seats in seat order. Their player ids keep their seat numbers (`p1, p3`), and the
   stored setup replays the same way. A game with no open seats starts at once, as before.
@@ -163,9 +170,10 @@ an actor. Anyone with the link plays that seat.
   (the engine's message, e.g. "not your turn"), `401 unauthorized` (missing or wrong token),
   `404 not_found`, `409 stale_seq` (`expectedSeq` isn't the current `seq`: reload and retry),
   `409 game_over` (the game is finished or abandoned), `409 not_started` (acting in a waiting
-  game), `409 started` (claiming or starting a game that has started), `409 too_few` (starting
-  with fewer than 2 players), `403 not_host`, `410 rules_version`, `410 seat_dropped` (a link
-  whose seat was still open when the game started).
+  game), `409 started` (joining, claiming or starting a game that has started), `409 full` (no
+  open seat left), `409 too_few` (starting with fewer than 2 players), `403 not_host`,
+  `410 rules_version`, `410 seat_dropped` (an old per-seat invite link whose seat was still open
+  when the game started).
 
 **Turn timer (M4).** `turnSeconds` is one of 3600, 43200, 86400 (default) or 259200 (1h, 12h,
 24h, 3 days). It's a server setting, not a rule, so it doesn't affect replays or `RULES_VERSION`.

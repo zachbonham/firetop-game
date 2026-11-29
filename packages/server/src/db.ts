@@ -28,6 +28,8 @@ export interface GameRow {
   lobbyRev: number;
   /** Last change of any kind (ISO): an action, a seat claimed, the start. Retention counts from here. */
   updatedAt: string;
+  /** sha256 of the game's one invite token (open seats are taken through it); null if it has no open seats. */
+  inviteHash: string | null;
 }
 
 export interface SeatRow {
@@ -35,7 +37,7 @@ export interface SeatRow {
   name: string;
   archetype: Archetype;
   isBot: boolean;
-  /** sha256(token) as hex; null for bot seats. */
+  /** sha256(token) as hex; null for bot seats and for open seats nobody has taken through the invite yet. */
   tokenHash: string | null;
   /**
    * open: invited, but its player hasn't picked a name and hero yet. claimed: in
@@ -72,7 +74,8 @@ CREATE TABLE IF NOT EXISTS games (
   turn_seconds  INTEGER NOT NULL DEFAULT 86400,
   deadline      TEXT,
   lobby_rev     INTEGER NOT NULL DEFAULT 0,
-  updated_at    TEXT
+  updated_at    TEXT,
+  invite_hash   TEXT
 );
 CREATE TABLE IF NOT EXISTS seats (
   game_id    TEXT NOT NULL REFERENCES games(id),
@@ -119,6 +122,7 @@ export class Db {
         "UPDATE games SET updated_at = COALESCE((SELECT MAX(created_at) FROM actions WHERE actions.game_id = games.id), created_at)",
       );
     }
+    if (!cols.has("invite_hash")) this.db.exec("ALTER TABLE games ADD COLUMN invite_hash TEXT");
     const seatCols = new Set(this.db.prepare("PRAGMA table_info(seats)").all().map((r) => String(r.name)));
     if (!seatCols.has("seat_status")) this.db.exec("ALTER TABLE seats ADD COLUMN seat_status TEXT NOT NULL DEFAULT 'claimed'");
     this.db.exec("CREATE INDEX IF NOT EXISTS games_due ON games (status, deadline)");
@@ -145,8 +149,8 @@ export class Db {
   insertGame(game: GameRow, seats: SeatRow[]): void {
     this.transaction(() => {
       this.db
-        .prepare("INSERT INTO games (id, seed, config, rules_version, status, created_at, turn_seconds, deadline, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .run(game.id, game.seed, JSON.stringify(game.config), game.rulesVersion, game.status, game.createdAt, game.turnSeconds, game.deadline, game.updatedAt);
+        .prepare("INSERT INTO games (id, seed, config, rules_version, status, created_at, turn_seconds, deadline, updated_at, invite_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .run(game.id, game.seed, JSON.stringify(game.config), game.rulesVersion, game.status, game.createdAt, game.turnSeconds, game.deadline, game.updatedAt, game.inviteHash);
       const ins = this.db.prepare(
         "INSERT INTO seats (game_id, seat_index, player_id, name, archetype, is_bot, token_hash, seat_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       );
@@ -168,6 +172,7 @@ export class Db {
       deadline: r.deadline === null ? null : String(r.deadline),
       lobbyRev: Number(r.lobby_rev),
       updatedAt: r.updated_at === null ? String(r.created_at) : String(r.updated_at),
+      inviteHash: r.invite_hash === null || r.invite_hash === undefined ? null : String(r.invite_hash),
     };
   }
 
@@ -209,6 +214,16 @@ export class Db {
       this.db
         .prepare("UPDATE seats SET name = ?, archetype = ?, seat_status = 'claimed' WHERE game_id = ? AND player_id = ?")
         .run(name, archetype, gameId, playerId);
+      this.db.prepare("UPDATE games SET lobby_rev = lobby_rev + 1, updated_at = ? WHERE id = ?").run(now, gameId);
+    });
+  }
+
+  /** Someone takes an open seat through the game's invite link: it gets its own token, name and hero. */
+  joinSeat(gameId: string, playerId: string, name: string, archetype: Archetype, tokenHash: string, now: string): void {
+    this.transaction(() => {
+      this.db
+        .prepare("UPDATE seats SET name = ?, archetype = ?, token_hash = ?, seat_status = 'claimed' WHERE game_id = ? AND player_id = ? AND seat_status = 'open'")
+        .run(name, archetype, tokenHash, gameId, playerId);
       this.db.prepare("UPDATE games SET lobby_rev = lobby_rev + 1, updated_at = ? WHERE id = ?").run(now, gameId);
     });
   }
