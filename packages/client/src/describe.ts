@@ -1,6 +1,6 @@
 import { createContext } from "react";
 import {
-  E, ITEM_NAMES, N, S, W, isMazeTile,
+  E, N, S, W, describeLoot, isMazeTile,
   type Encounter, type NodeId, type PeekedEncounter, type PublicEncounter,
 } from "@firetop/engine";
 
@@ -10,20 +10,21 @@ export function seatColor(idx: number): string {
   return COLORS[idx % COLORS.length]!;
 }
 
-/** Short room label. Shows a monster's key whenever the encounter carries it (god view, scroll peeks). */
+/**
+ * Short room label: the guard, then the loot whenever the encounter carries it
+ * (a cleared room, the god view, a scroll peek).
+ */
 export function encounterLabel(e: Encounter | PublicEncounter | PeekedEncounter): string {
-  switch (e.kind) {
-    case "monster": {
-      const key = "loot" in e ? e.loot : "guardsKey" in e ? e.guardsKey : null;
-      return `${e.name} ${e.skill}/${e.stamina}${key !== null ? ` 🔑${key}` : ""}`;
-    }
-    case "treasure":
-      return `${ITEM_NAMES[e.item]}${e.key !== null ? ` + 🔑${e.key}` : ""}`;
-    case "trap":
-      return `Trap -${e.damage}`;
-    case "empty":
-      return "Empty";
-  }
+  const guard = e.kind === "monster" ? `${e.name} ${e.skill}/${e.stamina}` : `Trap -${e.damage}`;
+  const loot = lootLabel(e);
+  return loot ? `${guard} · ${loot}` : guard;
+}
+
+/** "Shield 🔑3", "🔑3", "Shield" or "". */
+export function lootLabel(e: { item?: Encounter["item"]; key?: number | null }): string {
+  const item = e.item ? describeLoot({ item: e.item, key: null }) : "";
+  const key = e.key !== null && e.key !== undefined ? `🔑${e.key}` : "";
+  return [item, key].filter(Boolean).join(" ");
 }
 
 export function describeNode(id: NodeId): string {

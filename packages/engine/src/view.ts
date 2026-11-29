@@ -1,7 +1,7 @@
 import { isMazeTile } from "./board.js";
 import { tileAt } from "./maze.js";
 import { reachable } from "./movement.js";
-import type { Archetype, ChestGuess, Encounter, GameConfig, GameEvent, ItemId, NodeId, Phase, PlayerSettings, TileType } from "./types.js";
+import type { Archetype, ChestGuess, Encounter, GameConfig, GameEvent, Guard, ItemId, Loot, NodeId, Phase, PlayerSettings, TileType } from "./types.js";
 import type { GameState } from "./types.js";
 
 /**
@@ -10,14 +10,11 @@ import type { GameState } from "./types.js";
  * the RNG state and other players' maze views stay on the server.
  */
 
-export type PublicEncounter =
-  | { kind: "monster"; name: string; skill: number; stamina: number }
-  | Exclude<Encounter, { kind: "monster" }>;
+/** A revealed room: its guard, and once the guard is beaten, the loot that was in it. */
+export type PublicEncounter = Guard & Partial<Loot>;
 
-/** What a scroll showed the viewer about a room: everything, including a monster's key. */
-export type PeekedEncounter =
-  | { kind: "monster"; name: string; skill: number; stamina: number; guardsKey: number | null }
-  | Exclude<Encounter, { kind: "monster" }>;
+/** What a scroll showed the viewer about a room: everything, guard and loot. */
+export type PeekedEncounter = Encounter;
 
 export interface PublicRoom {
   revealed: boolean;
@@ -112,9 +109,10 @@ export function playerView(s: GameState, viewerId: string | null): PlayerView {
     const room: PublicRoom = { revealed: r.revealed, cleared: r.cleared };
     if (r.revealed) {
       const e = r.encounter;
-      room.encounter = e.kind === "monster"
+      const guard: Guard = e.kind === "monster"
         ? { kind: "monster", name: e.name, skill: e.skill, stamina: e.stamina }
-        : e;
+        : { kind: "trap", damage: e.damage };
+      room.encounter = r.cleared ? { ...guard, item: e.item, key: e.key } : guard;
     }
     rooms[id] = room;
   }
@@ -160,9 +158,7 @@ export function playerView(s: GameState, viewerId: string | null): PlayerView {
       const r = s.rooms[room];
       if (!r || r.revealed) continue;
       const e = r.encounter;
-      peeks[room] = e.kind === "monster"
-        ? { kind: "monster", name: e.name, skill: e.skill, stamina: e.stamina, guardsKey: e.loot }
-        : { ...e };
+      peeks[room] = { ...e };
     }
     view.me = { settings: { ...me.settings }, pos: me.pos, maze, moveOptions, peeks };
     if (s.pendingFlip && current.id === me.id) {

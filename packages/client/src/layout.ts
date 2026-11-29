@@ -139,6 +139,11 @@ const GRID: Record<Place, [number, number]> = {
   r8: [3, 4.8],
   r9: [4, 1.8],
   r10: [4, 4],
+  // Rules v5: more rooms across the columns, not more columns.
+  r11: [1, 5.4],
+  r12: [4, 0.3],
+  r13: [1, 0.2],
+  r14: [4, 5.6],
   maze: [5, 2.5],
 };
 
@@ -160,7 +165,7 @@ export const LANDSCAPE: BoardLayout = build({
   mazeTurned: false,
   hiddenAt: { x: landscapeMaze.x + 8, y: landscapeMaze.y - 18 },
   width: landscapeMaze.x + MAZE_SIZE * TILE + 140,
-  height: MARGIN * 2 + 4.8 * ROW + 20,
+  height: MARGIN * 2 + 5.6 * ROW + 24,
 });
 
 // --- Portrait: placed by hand in a 400-wide frame (about one unit per CSS pixel on a phone) ---
@@ -172,8 +177,10 @@ export const PORTRAIT: BoardLayout = build({
   centers: {
     // The maze square sits right under the tile you enter by.
     maze: { x: P_MAZE.x + 1.5 * P_TILE, y: 356 },
-    r9: { x: 124, y: 448 },
-    r10: { x: 300, y: 448 },
+    r12: { x: 44, y: 448 },
+    r9: { x: 142, y: 448 },
+    r10: { x: 282, y: 448 },
+    r14: { x: 356, y: 448 },
     r6: { x: 70, y: 596 },
     r7: { x: 200, y: 596 },
     r8: { x: 338, y: 596 },
@@ -181,8 +188,10 @@ export const PORTRAIT: BoardLayout = build({
     r3: { x: 70, y: 748 },
     r4: { x: 200, y: 748 },
     r5: { x: 335, y: 748 },
+    r13: { x: 36, y: 896 },
     r1: { x: 120, y: 896 },
-    r2: { x: 290, y: 896 },
+    r2: { x: 252, y: 896 },
+    r11: { x: 340, y: 896 },
     entrance: { x: 200, y: 1024 },
   },
   squareGap: 28,

@@ -90,6 +90,9 @@ export function botAction(view: PlayerView): Action {
     if (me.items.includes("provisions") && me.stamina + cfg.provisionsAmount <= me.maxStamina && me.stamina < 10) {
       return { type: "useItem", item: "provisions" };
     }
+    // Potions are free too and never wasted: drink them at once.
+    if (me.items.includes("skillPotion")) return { type: "useItem", item: "skillPotion" };
+    if (me.items.includes("luckPotion")) return { type: "useItem", item: "luckPotion" };
     if (me.pos === LAIR) {
       if (me.wizardBeaten && usable.length > 0 && me.stamina > cfg.wrongGuessDamage) {
         return { type: "guessChest", keys: usable[0]! };
@@ -167,6 +170,8 @@ export function botAction(view: PlayerView): Action {
     for (const [room, info] of Object.entries(view.rooms)) {
       if (info.cleared) continue;
       if (info.revealed && info.encounter?.kind === "monster" && info.encounter.skill > me.skill + 1 && me.stamina < 12) continue;
+      // A known trap that hits hard isn't worth retrying while weak.
+      if (info.revealed && info.encounter?.kind === "trap" && me.stamina <= info.encounter.damage + 2) continue;
       goals.push(...Object.keys(BOARD.squares).filter((id) => BOARD.squares[id]!.location === room));
     }
     goals.push(...Object.keys(view.dropped));

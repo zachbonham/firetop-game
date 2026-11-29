@@ -50,6 +50,31 @@ function shapes(name: IconName) {
           <circle cx={0} cy={11.4} r={1.6} fill="#c9a24a" />
         </g>
       );
+    case "greatSword":
+      return (
+        <g stroke={INK} strokeWidth={1.1}>
+          <path d="M-2.2 -12h4.4v15.5h-4.4z" fill="#bfe3ff" />
+          <path d="M-8 3.5h16v2.8h-16z" fill="#e0b84a" />
+          <path d="M-1.5 6.3h3v4.2h-3z" fill="#6b4a2b" />
+          <circle cx={0} cy={11.4} r={1.7} fill="#e0b84a" />
+          <path d="M0 -9v9" stroke="#ffffff" strokeWidth={0.9} />
+        </g>
+      );
+    case "boots":
+      return (
+        <g stroke={INK} strokeWidth={1.1}>
+          <path d="M-6 -11h7v12l7 3.5q2 1.5 1 4.5h-15z" fill="#8a5a34" />
+          <path d="M-6 -7h7" stroke="#c9a24a" strokeWidth={1.6} />
+          <path d="M-11 -4h4M-12 0h5M-11 4h4" stroke="#7fd0ff" strokeWidth={1.4} />
+        </g>
+      );
+    case "ring":
+      return (
+        <g stroke={INK} strokeWidth={1.1}>
+          <circle cx={0} cy={3} r={7.5} fill="none" stroke="#e0b84a" strokeWidth={3} />
+          <path d="M0 -12l4.5 5l-4.5 5l-4.5 -5z" fill="#3cb878" />
+        </g>
+      );
     case "shield":
       return (
         <g stroke={INK} strokeWidth={1.2}>

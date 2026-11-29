@@ -5,7 +5,6 @@ import {
 } from "@firetop/engine";
 import { ARCHETYPE_ICON, IconSvg, type IconName } from "./art/icons.js";
 import { artUrl, type ArtKind } from "./art/slots.js";
-import { encounterIcon } from "./Board.js";
 
 type AnyEncounter = Encounter | PublicEncounter | PeekedEncounter;
 
@@ -21,12 +20,15 @@ export interface CardData {
   lines?: string[];
 }
 
-const ITEM_TEXT: Record<string, string> = {
+export const ITEM_TEXT: Record<string, string> = {
   provisions: "Eat before rolling (free) to regain Stamina.",
-  skillPotion: "Drunk at once: +Skill.",
-  luckPotion: "Drunk at once: +Luck.",
-  sword: "+Skill against monsters and the Warlock.",
+  skillPotion: "Drink before rolling (free): +Skill.",
+  luckPotion: "Drink before rolling (free): +Luck.",
+  sword: "+1 Skill against monsters and the Warlock.",
+  greatSword: "+2 Skill against monsters and the Warlock (swords don't stack).",
   shield: "Each lost round costs 1 less Stamina.",
+  boots: "+1 to every movement roll.",
+  ring: "Heals 1 Stamina at the end of each turn you don't fight.",
   amulet: "Keeps your keys the next time you fall.",
   scroll: "Read before rolling to see inside one room.",
 };
@@ -35,46 +37,35 @@ const ITEM_TEXT: Record<string, string> = {
 export function roomCard(room: string, e: AnyEncounter, opts: { cleared?: boolean; secret?: boolean } = {}): CardData {
   const where = `Room ${room.toUpperCase()}${opts.cleared ? " · cleared" : ""}`;
   const secretLine = opts.secret ? ["Only you can see this (Scroll of Seeing)."] : [];
-  switch (e.kind) {
-    case "monster": {
-      const key = "loot" in e ? e.loot : "guardsKey" in e ? e.guardsKey : null;
-      return {
-        tone: opts.secret ? "secret" : "monster",
-        title: e.name,
-        subtitle: where,
-        icon: "monster",
-        art: { kind: "monsters", name: e.name },
-        stats: [
-          ["Skill", e.skill],
-          e.stamina > 0 ? ["Stamina", e.stamina] : ["", "Defeated"],
-          ...(key !== null ? [["Guards key", key] as [string, number]] : []),
-        ],
-        lines: secretLine,
-      };
-    }
-    case "treasure":
-      return {
-        tone: opts.secret ? "secret" : "treasure",
-        title: ITEM_NAMES[e.item],
-        subtitle: where,
-        icon: encounterIcon(e),
-        art: { kind: "locations", name: room },
-        stats: e.key !== null ? [["Key", e.key]] : [],
-        lines: [ITEM_TEXT[e.item] ?? "", ...secretLine].filter(Boolean),
-      };
-    case "trap":
-      return {
-        tone: opts.secret ? "secret" : "trap",
-        title: "Trap",
-        subtitle: where,
-        icon: "trap",
-        art: { kind: "locations", name: room },
-        stats: [["Damage", `-${e.damage}`]],
-        lines: secretLine,
-      };
-    case "empty":
-      return { tone: "secret", title: "Empty room", subtitle: where, icon: "unknown", lines: secretLine };
+  // Loot shows once the guard is beaten (or always, for a scroll or the god view).
+  const item = "item" in e ? e.item ?? null : null;
+  const key = "key" in e ? e.key ?? null : null;
+  const keyStat: [string, number][] = key !== null ? [[opts.cleared ? "Key" : "Guards key", key]] : [];
+  const lootLines = item ? [`${opts.cleared ? "Held" : "Guards"} the ${ITEM_NAMES[item]}: ${ITEM_TEXT[item] ?? ""}`] : [];
+  if (e.kind === "monster") {
+    return {
+      tone: opts.secret ? "secret" : "monster",
+      title: e.name,
+      subtitle: where,
+      icon: "monster",
+      art: { kind: "monsters", name: e.name },
+      stats: [
+        ["Skill", e.skill],
+        e.stamina > 0 ? ["Stamina", e.stamina] : ["", "Defeated"],
+        ...keyStat,
+      ],
+      lines: [...lootLines, ...secretLine],
+    };
   }
+  return {
+    tone: opts.secret ? "secret" : "trap",
+    title: opts.cleared ? "Trap (disarmed)" : "Trap",
+    subtitle: where,
+    icon: "trap",
+    art: { kind: "locations", name: room },
+    stats: [["Damage", `-${e.damage}`], ...keyStat],
+    lines: [...(opts.cleared ? [] : ["Roll your Skill or less on 2d6 to disarm it."]), ...lootLines, ...secretLine],
+  };
 }
 
 const OUTCOME_TYPES = new Set(["combat", "treasure", "trap", "defeat", "camp", "item", "pickup"]);

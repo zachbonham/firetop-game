@@ -42,7 +42,7 @@ export function HelpPopup({ onClose }: { onClose: () => void }) {
           <h3>🚀 Quick start</h3>
           <ol>
             <li><b>Roll</b> 🎲 and move up to that many squares: click a highlighted square. Entering a room, the camp or a maze tile ends your move.</li>
-            <li><b>Explore rooms.</b> The first visit reveals what's inside: a monster (often guarding a key), treasure (a key or item), or a trap.</li>
+            <li><b>Explore rooms.</b> Every room is guarded by a monster or a trap. Beat the monster or disarm the trap (2d6 at or under your Skill) to take what it guards: an item, and maybe a key.</li>
             <li><b>Gather keys.</b> Keys you hold are public, so others will come for them. You only know which {C.comboSize} are right by trying the chest.</li>
             <li><b>Cross the maze</b> to the lair, beat the wizard, and <b>guess the chest</b> with {C.comboSize} of your keys.</li>
           </ol>
@@ -59,7 +59,7 @@ export function HelpPopup({ onClose }: { onClose: () => void }) {
         <section>
           <h3>🔁 On your turn</h3>
           <ul>
-            <li><b>Items first</b> (free): eat Provisions (+{C.provisionsAmount} Stamina) or read a Scroll of Seeing to peek into a room.</li>
+            <li><b>Items first</b> (free): eat Provisions (+{C.provisionsAmount} Stamina), drink a potion, or read a Scroll of Seeing to peek into a room.</li>
             <li>Then do <b>one</b>: roll and move, <b>rest</b> (+{C.restAmount} Stamina or more), <b>attack</b> a player on your square, or (in the maze) <b>re-turn</b> a tile.</li>
           </ul>
         </section>

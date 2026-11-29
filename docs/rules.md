@@ -1,7 +1,7 @@
 # Rules summary (as implemented in the engine)
 
 Numbers live in `packages/engine/src/config.ts` and `board.ts`; items marked *(assumed)* are draft
-values to confirm in playtesting. This describes **rules version 2** (`RULES_VERSION`).
+values to confirm in playtesting. This describes **rules version 5** (`RULES_VERSION`).
 
 ## Goal
 Beat the wizard, then open his chest with the 3 correct keys out of 7. First to do it wins.
@@ -9,11 +9,15 @@ If everyone else leaves the game (3 missed turns in a row), the last player wins
 
 ## Setup (randomized from the game seed)
 - Combination: 3 of keys 1–7.
-- 10 rooms: 5 monsters, 4 treasure, 1 trap *(assumed)*; no room is empty. The 7 keys are hidden
-  in 7 of the 9 monster/treasure rooms (a monster guards it, or it lies with the treasure).
-- Every treasure room also holds one item, drawn from the treasure deck: Provisions ×2, Potion of
-  Skill, Potion of Luck, Enchanted Sword, Shield, Amulet of Return, Scroll of Seeing (8 items, 4
-  drawn).
+- 14 rooms, every one guarded: 10 by a monster, 4 by a trap *(assumed)*. What a room holds is
+  yours only once its guard is beaten.
+- Every room holds one item, dealt by tier: a fixed number per game from each tier (default 8
+  common, 4 uncommon, 2 rare; `itemsPerGame`). A tier deals from a shuffle of its items, so an
+  uncommon or rare item only repeats once all the others in its tier are out.
+- The 7 keys are spread over 7 of the 14 rooms separately from the items, so a room can hold an
+  item and a key.
+- R11–R14 sit alongside the first ten rooms rather than further on, so the shortest walk to the
+  maze is unchanged. R13 (off R3) and R14 (off R8) are dead-end side rooms.
 - Maze: 16 tiles (2 cross, 5 T, 3 straight, 4 corner, 2 dead end) dealt into a 4×4 grid; the deal
   is checked to be crossable.
 
@@ -37,21 +41,35 @@ Before rolling you may **use items** (free, any number). Then, instead of rollin
 
 1. **Roll** 1d6 (server-side).
 2. **Move** up to that many squares. Entering a new location ends the move.
-3. **Resolve** what's there: a room's encounter (first visit), the wizard (lair), dropped keys,
-   and optionally attack a player on the square you moved to.
+3. **Resolve** what's there: a room's guard (until it is beaten), the wizard (lair), dropped
+   keys, and optionally attack a player on the square you moved to.
+
+## Rooms
+- **Monster:** fight it (see Combat). Win and you take the room's item and key. Flee and it keeps
+  its wounds; the next visitor fights what is left of it.
+- **Trap:** roll 2d6. At or under your Skill, you disarm it and take the loot. Over, it springs:
+  you lose its damage (1–3) and are thrown back to the square you came from. It stays armed.
+- A room's loot is secret until its guard is beaten (a Scroll of Seeing shows it to the reader).
 
 ## Items
 Items you hold are public, like keys. They are not dropped when you are defeated.
 
-| Item | Effect |
-|---|---|
-| Potion of Skill | Drunk when found: +1 Skill. |
-| Potion of Luck | Drunk when found: +2 Luck. |
-| Provisions | Carried. Eat before rolling (free): +4 Stamina. |
-| Scroll of Seeing | Carried. Read before rolling (free) on an unrevealed room: you alone see what is in it, including a monster's key. |
-| Enchanted Sword | +1 Skill against monsters and the wizard (not players). |
-| Shield | Each lost combat round costs 1 less Stamina (minimum 1), in every fight. |
-| Amulet of Return | The next time you are defeated holding keys, you keep them; the amulet crumbles. |
+Single-use items are used before rolling, for free (your turn goes on).
+
+| Tier | Item | Effect |
+|---|---|---|
+| Common | Provisions | Single use: +4 Stamina. |
+| Uncommon | Potion of Skill | Single use: +1 Skill. |
+| Uncommon | Potion of Luck | Single use: +2 Luck (can go above your starting Luck). |
+| Uncommon | Scroll of Seeing | Single use, on an unrevealed room: you alone see its guard and loot. |
+| Uncommon | Amulet of Return | The next time you are defeated holding keys, you keep them; the amulet crumbles. |
+| Rare | Enchanted Sword +1 | +1 Skill against monsters and the wizard (not players). |
+| Rare | Enchanted Sword +2 | +2 Skill against monsters and the wizard. Swords don't stack: only your best counts. |
+| Rare | Shield | Each lost combat round costs 1 less Stamina (minimum 1), in every fight. |
+| Rare | Boots of Speed | +1 to every movement roll. |
+| Rare | Ring of Regeneration | +1 Stamina at the end of each of your turns in which you didn't fight. |
+
+Gold is planned for when a vendor exists; until then it isn't dealt.
 
 ## Camp
 A camp sits between R4 and R6/R7 (R4 → camp → R6 or R7). It has no encounter; entering it ends

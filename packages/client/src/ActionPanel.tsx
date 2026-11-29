@@ -176,7 +176,8 @@ function ItemActions({ view, onAction }: { view: PlayerView; onAction: (a: Actio
   const unknownRooms = Object.entries(view.rooms).filter(([id, r]) => !r.revealed && !peeks[id]).map(([id]) => id);
   const [room, setRoom] = useState<string>("");
   const scrollRoom = unknownRooms.includes(room) ? room : unknownRooms[0] ?? "";
-  if (!me.items.includes("provisions") && !me.items.includes("scroll")) return null;
+  const potions = (["skillPotion", "luckPotion"] as const).filter((it) => me.items.includes(it));
+  if (!me.items.includes("provisions") && !me.items.includes("scroll") && potions.length === 0) return null;
   return (
     <div className="choice">
       <p>Items (free, your turn continues):</p>
@@ -186,6 +187,11 @@ function ItemActions({ view, onAction }: { view: PlayerView; onAction: (a: Actio
             🍖 Eat {ITEM_NAMES.provisions} (+{view.config.provisionsAmount})
           </button>
         )}
+        {potions.map((it) => (
+          <button key={it} onClick={() => onAction({ type: "useItem", item: it })}>
+            🧪 Drink {ITEM_NAMES[it]} (+{it === "skillPotion" ? `${view.config.items.skillPotion} Skill` : `${view.config.items.luckPotion} Luck`})
+          </button>
+        ))}
         {me.items.includes("scroll") && unknownRooms.length > 0 && (
           <>
             <button onClick={() => onAction({ type: "useItem", item: "scroll", room: scrollRoom })}>📜 Read scroll on</button>

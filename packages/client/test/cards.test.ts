@@ -40,7 +40,7 @@ describe("cards", () => {
     const cards = cardsBetween(playerView(before.state, "a"), playerView(after.state, "a"));
     const text = JSON.stringify(cards);
     for (const [id, r] of Object.entries(after.state.rooms)) {
-      if (r.revealed || r.encounter.kind !== "monster" || r.encounter.loot === null) continue;
+      if (r.revealed || (r.encounter.key === null && r.encounter.item === null)) continue;
       expect(text).not.toContain(`Room ${id.toUpperCase()}`);
     }
     expect(text).not.toContain("combination");
@@ -89,11 +89,16 @@ describe("cards", () => {
     expect(cardsBetween(playerView(s.state, "a"), playerView(s.state, "b"))).toEqual([]);
   });
 
-  it("describes treasure, keys and a scroll's secret", () => {
-    const c = roomCard("r3", { kind: "treasure", item: "shield", key: 5 }, { secret: true });
-    expect(c.title).toBe("Shield");
-    expect(c.stats).toEqual([["Key", 5]]);
+  it("describes a guard, what it guards and a scroll's secret", () => {
+    const c = roomCard("r3", { kind: "trap", damage: 2, item: "shield", key: 5 }, { secret: true });
+    expect(c.title).toBe("Trap");
+    expect(c.stats).toEqual([["Damage", "-2"], ["Guards key", 5]]);
     expect(c.tone).toBe("secret");
+    expect(c.lines!.join(" ")).toContain("Shield");
     expect(c.lines!.join(" ")).toContain("Only you");
+  });
+  it("shows no loot for a revealed room whose guard isn't beaten", () => {
+    const c = roomCard("r3", { kind: "monster", name: "Ogre", skill: 8, stamina: 9 });
+    expect(JSON.stringify(c)).not.toContain("Guards");
   });
 });

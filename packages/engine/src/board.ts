@@ -1,9 +1,13 @@
 import type { LocationId, NodeId } from "./types.js";
 
 /**
- * The fixed board: 14 locations joined by paths of squares.
+ * The fixed board: 18 locations joined by paths of squares.
  *
- *   entrance -> rooms r1..r10 (optional) -> maze (4x4 tile grid) -> lair
+ *   entrance -> rooms r1..r14 (optional) -> maze (4x4 tile grid) -> lair
+ *
+ * Rooms r11-r14 were added alongside the others (rules v5), not further on,
+ * so the walk to the maze is no longer: r11 and r12 sit beside the rows they
+ * join, and r13 and r14 are dead-end side rooms (a detour for their loot).
  *
  * The camp sits on r4's routes to r6 and r7. It has no encounter; once a
  * player has entered it, defeats wake them there instead of at the entrance.
@@ -26,11 +30,12 @@ export interface Board {
   rooms: LocationId[];
 }
 
-export const ROOM_IDS = ["r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10"] as const;
+export const ROOM_IDS = ["r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14"] as const;
 
 /** Squares inside each room (assumed 1-3). */
 export const ROOM_SIZES: Record<(typeof ROOM_IDS)[number], number> = {
   r1: 2, r2: 1, r3: 3, r4: 2, r5: 2, r6: 1, r7: 3, r8: 2, r9: 2, r10: 1,
+  r11: 2, r12: 2, r13: 1, r14: 1,
 };
 
 /** [from (entrance side), to (maze side), path length in squares]. */
@@ -53,6 +58,14 @@ export const CONNECTIONS: ReadonlyArray<readonly [LocationId, LocationId, number
   ["r8", "r10", 2],
   ["r9", "maze", 3],
   ["r10", "maze", 3],
+  // Rules v5: more rooms across the board, not deeper into it.
+  ["entrance", "r11", 3],
+  ["r11", "r5", 2],
+  ["r6", "r12", 2],
+  ["r12", "maze", 3],
+  // Side rooms: dead ends off r3 and r8.
+  ["r13", "r3", 1],
+  ["r8", "r14", 1],
 ];
 
 export const ENTRANCE: NodeId = "entrance";
