@@ -1,8 +1,9 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { RULES_VERSION, type Action, type Archetype } from "@firetop/engine";
 import { Db } from "./db.js";
 import { ApiError, GameStore, type NewGameInput, type StoreOptions } from "./games.js";
-import { actionBody, claimBody, joinBody, createGameBody, gameParams, gameQuery } from "./schemas.js";
+import { actionBody, claimBody, joinBody, createGameBody, gameParams, gameQuery, reportBody } from "./schemas.js";
 import { serveClient } from "./static.js";
 
 export interface ServerOptions extends StoreOptions {
@@ -21,7 +22,14 @@ export interface ServerOptions extends StoreOptions {
   clientDir?: string;
   /** Build version reported by /api/health (e.g. the git commit). */
   version?: string;
+  /**
+   * Bearer token for the admin routes (game export, reports). Unset or shorter than
+   * MIN_ADMIN_TOKEN characters: the admin routes don't exist (404).
+   */
+  adminToken?: string;
 }
+
+export const MIN_ADMIN_TOKEN = 24;
 
 export interface Server {
   app: FastifyInstance;
@@ -177,6 +185,41 @@ export function buildServer(opts: ServerOptions): Server {
       return store.response(game, seat.playerId);
     },
   );
+
+  // A player reports a problem: the note is stored with the game and the point they'd reached.
+  app.post<{ Params: { id: string }; Body: { note: string; seq: number; client?: string } }>(
+    "/api/games/:id/reports",
+    { schema: { params: gameParams, body: reportBody } },
+    async (req, reply) => {
+      const out = store.report(req.params.id, bearer(req), req.body);
+      return reply.status(201).send(out);
+    },
+  );
+
+  // Admin (debugging): only when an admin token is configured. The export holds every secret
+  // (seed, all actions), so it must never be reachable with a seat token.
+  const adminToken = opts.adminToken && opts.adminToken.length >= MIN_ADMIN_TOKEN ? opts.adminToken : null;
+  if (adminToken) {
+    const want = createHash("sha256").update(adminToken).digest();
+    const isAdmin = (req: FastifyRequest) => {
+      const got = bearer(req);
+      return !!got && timingSafeEqual(createHash("sha256").update(got).digest(), want);
+    };
+    app.addHook("onRequest", async (req, reply) => {
+      if (req.url.startsWith("/api/admin/") && !isAdmin(req)) {
+        return reply.status(401).send({ error: "admin token required", code: "unauthorized" });
+      }
+    });
+    app.get<{ Params: { id: string } }>("/api/admin/games/:id/export", { schema: { params: gameParams } }, async (req, reply) => {
+      const out = store.exportGame(req.params.id, opts.version);
+      return reply.header("content-disposition", `attachment; filename="firetop-${req.params.id}.json"`).send(out);
+    });
+    app.get<{ Querystring: { limit?: number } }>(
+      "/api/admin/reports",
+      { schema: { querystring: { type: "object", additionalProperties: false, properties: { limit: { type: "integer", minimum: 1, maximum: 1000 } } } } },
+      async (req) => ({ reports: store.reports(req.query.limit ?? 100) }),
+    );
+  }
 
   return { app, store, db };
 }

@@ -81,6 +81,7 @@ claimed, or the start.
 | Finished or abandoned | 30 days after it ends, so players can still look at the final board and log |
 | Waiting for players (never started) | 14 days after the last seat was claimed, or after it was created |
 | Stored under another `RULES_VERSION` (refused with 410) | 30 days after its last change, whatever its status |
+| Reported by a player ("Report a problem") | At least 30 days after the newest report, whatever else applies |
 | Active | Never deleted. The turn timer always ends a stalled game: 3 missed turns removes a player, and a game with no humans left ends as abandoned |
 
 - The windows are `RETENTION_DAYS` in `packages/server/src/games.ts`.
@@ -90,6 +91,33 @@ claimed, or the start.
   `VACUUM` by hand (it locks the database while it runs).
 - Backups keep deleted games for a while longer: Litestream until its retention window passes,
   and Fly volume snapshots for 5 days.
+
+## Player reports and debugging
+
+Players send a note from the ⚑ button on the play page. It's stored in the `reports` table with
+the game id, the seat, how many actions the game had then, and the app version and screen size.
+A reported game is kept at least 30 days after the report (see retention above), even under old
+rules.
+
+To look at reports and replay a game you need the admin routes, which are off until the app has
+a token:
+
+1. Once, make a long random token and set it as a Fly secret (this restarts the machine):
+   ```powershell
+   $t = [Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))
+   fly secrets set --app firetop-zb FIRETOP_ADMIN_TOKEN=$t
+   ```
+   Keep the same value locally (e.g. in your password manager) to use below. Tokens under 24
+   characters are ignored and the admin routes stay off.
+2. List reports: `$env:FIRETOP_ADMIN_TOKEN = "<token>"; npm run reported`
+3. Download a game: `npm run reported -- <gameId>` writes `playtests/reported/<gameId>.json`
+   (gitignored: it holds every secret of the game), in the local save format.
+4. Replay it: `npm run replay -- playtests/reported/<gameId>.json --all`. A game played under
+   older rules needs that commit checked out (the file records its rules version and commit).
+
+Routes (bearer = the admin token; 401 without it, 404 when no token is configured):
+`GET /api/admin/reports?limit=N` and `GET /api/admin/games/<id>/export`. Never share the
+export with players: it contains the chest combination and every room's contents.
 
 ## Restore
 

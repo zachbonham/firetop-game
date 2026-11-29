@@ -53,6 +53,19 @@ export interface ActionRow {
   action: Action;
 }
 
+/** A player's "Report a problem" note about a game. */
+export interface ReportRow {
+  id: number;
+  gameId: string;
+  playerId: string;
+  /** The game's action count when the report was sent (what the player was looking at). */
+  seq: number;
+  note: string;
+  /** Free-form client details (app version, screen size). */
+  client: string;
+  createdAt: string;
+}
+
 /** Purge cutoffs (ISO times), one per kind of game the retention policy deletes. */
 export interface RetentionCutoffs {
   /** Finished or abandoned games last changed before this. */
@@ -61,6 +74,8 @@ export interface RetentionCutoffs {
   waiting: string;
   /** Games stored under other rules (unplayable, a 410), whatever their status. */
   otherRules: string;
+  /** A game with a report newer than this is kept whatever else applies (so it can be looked at). */
+  reported: string;
 }
 
 const SCHEMA = `
@@ -88,6 +103,16 @@ CREATE TABLE IF NOT EXISTS seats (
   seat_status TEXT NOT NULL DEFAULT 'claimed',
   PRIMARY KEY (game_id, player_id)
 );
+CREATE TABLE IF NOT EXISTS reports (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  game_id    TEXT NOT NULL,
+  player_id  TEXT NOT NULL,
+  seq        INTEGER NOT NULL,
+  note       TEXT NOT NULL,
+  client     TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS reports_game ON reports (game_id, created_at);
 CREATE TABLE IF NOT EXISTS actions (
   game_id    TEXT NOT NULL REFERENCES games(id),
   seq        INTEGER NOT NULL,
@@ -260,24 +285,55 @@ export class Db {
     return this.transaction(() => {
       const ids = this.db
         .prepare(
-          `SELECT id FROM games WHERE
+          `SELECT id FROM games WHERE (
              (rules_version = ? AND status IN ('finished', 'abandoned') AND updated_at < ?)
           OR (rules_version = ? AND status = 'waiting' AND updated_at < ?)
           OR (rules_version <> ? AND updated_at < ?)
+          ) AND id NOT IN (SELECT game_id FROM reports WHERE created_at >= ?)
           LIMIT ?`,
         )
-        .all(rulesVersion, cutoffs.ended, rulesVersion, cutoffs.waiting, rulesVersion, cutoffs.otherRules, limit)
+        .all(rulesVersion, cutoffs.ended, rulesVersion, cutoffs.waiting, rulesVersion, cutoffs.otherRules, cutoffs.reported, limit)
         .map((r) => String(r.id));
       const delActions = this.db.prepare("DELETE FROM actions WHERE game_id = ?");
       const delSeats = this.db.prepare("DELETE FROM seats WHERE game_id = ?");
       const delGame = this.db.prepare("DELETE FROM games WHERE id = ?");
+      const delReports = this.db.prepare("DELETE FROM reports WHERE game_id = ?");
       for (const id of ids) {
+        delReports.run(id);
         delActions.run(id);
         delSeats.run(id);
         delGame.run(id);
       }
       return ids;
     });
+  }
+
+  insertReport(r: Omit<ReportRow, "id">): number {
+    const res = this.db
+      .prepare("INSERT INTO reports (game_id, player_id, seq, note, client, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(r.gameId, r.playerId, r.seq, r.note, r.client, r.createdAt);
+    return Number(res.lastInsertRowid);
+  }
+
+  countReports(gameId: string, playerId: string): number {
+    const row = this.db.prepare("SELECT COUNT(*) AS n FROM reports WHERE game_id = ? AND player_id = ?").get(gameId, playerId);
+    return Number(row?.n ?? 0);
+  }
+
+  /** Newest first. */
+  listReports(limit = 100): ReportRow[] {
+    return this.db
+      .prepare("SELECT * FROM reports ORDER BY id DESC LIMIT ?")
+      .all(limit)
+      .map((r) => ({
+        id: Number(r.id),
+        gameId: String(r.game_id),
+        playerId: String(r.player_id),
+        seq: Number(r.seq),
+        note: String(r.note),
+        client: String(r.client),
+        createdAt: String(r.created_at),
+      }));
   }
 
   /** Tests only: move a game's last change, e.g. to age it past the retention window. */
