@@ -18,3 +18,9 @@ data/
 *.db
 *.db-wal
 *.db-shm
+
+# Playwright (npm run test:a11y)
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
