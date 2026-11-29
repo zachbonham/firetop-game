@@ -8,7 +8,8 @@ import {
 import { ActionPanel, attackable } from "./ActionPanel.js";
 import { Board } from "./Board.js";
 import { PORTRAIT } from "./layout.js";
-import { useBoardFocus, useIsPhone } from "./useBoardFocus.js";
+import { useIsPhone } from "./useBoardFocus.js";
+import { CameraControls, useCamera } from "./camera.js";
 import { CardPopup, Portrait, Vitals, cardsBetween, roomCard, type CardData } from "./Cards.js";
 import { MazeTurned, describeNode, encounterLabel, seatColor } from "./describe.js";
 import { SeatMark } from "./SeatMark.js";
@@ -47,7 +48,6 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
   const [showCards, setShowCards] = useState(true);
   const [cards, setCards] = useState<CardData[]>([]);
   const [toolsOpen, setToolsOpen] = useState(false);
-  const [zoomed, setZoomed] = useState(true);
   // Phones get the portrait board with everything else in a sheet under it (as online).
   const phone = useIsPhone();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -113,9 +113,16 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
 
   const moveTargets = new Set(actorView?.me?.moveOptions.map((o) => o.to) ?? []);
 
-  // On small screens the board is wider than the screen: keep the action in view.
+  // Phones: the camera follows whoever is playing (hot-seat), when a turn starts, a token moves
+  // or a card closes.
   const focusNode = actorView?.me?.pos ?? (current.pos === "maze:hidden" ? null : current.pos);
-  useBoardFocus(boardRef, focusNode, [zoomed, covered, phone]);
+  const cam = useCamera({
+    wrapRef: boardRef,
+    enabled: phone && !covered,
+    me: focusNode,
+    followKey: `${state.turn}|${focusNode ?? ""}|${cards.length > 0}|${covered}`,
+    aspect: PORTRAIT.width / PORTRAIT.height,
+  });
 
   const onNodeClick = (id: NodeId) => {
     if (!actorView || !moveTargets.has(id)) return;
@@ -188,9 +195,8 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
       {winner && <div className="win banner">🏆 {winner.name} wins on turn {state.turn} ({st.turnsPerPlayer} turns per player).</div>}
 
       <div className="main">
-        <div className="board-col">
-        <div className={`board-wrap${zoomed ? " zoomed" : ""}`} ref={boardRef}>
-          <button className="zoom-toggle" onClick={() => setZoomed(!zoomed)} title="Phone only: zoomed and scrollable, or the whole board">{zoomed ? "Whole board" : "Zoom in"}</button>
+        <div className="board-col" onKeyDown={cam.onKeyDown}>
+        <div className="board-wrap" ref={boardRef}>
           {covered ? (
             <div className="cover">
               <p>Pass the device to</p>
@@ -199,6 +205,7 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
             </div>
           ) : (
             <Board
+              style={cam.boardStyle}
               state={state}
               view={god ? null : view}
               mazeOf={god ? current.id : viewerId}
@@ -212,6 +219,7 @@ export function Game({ session, setSession, saveStatus, onNewGame }: Props) {
             />
           )}
         </div>
+          {phone && !covered && <CameraControls cam={cam} />}
           <p className="hint">
             Viewing as <b>{god ? `god (maze shown for ${current.name})` : covered ? "nobody" : state.players.find((p) => p.id === viewerId)?.name ?? "spectator"}</b>.
             Hover squares for ids.
